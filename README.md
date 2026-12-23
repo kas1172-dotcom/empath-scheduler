@@ -62,7 +62,7 @@ What the simulation also shows:
 - Every unhonored shift request had a concrete cause: the same nurse had approved time off that day, more nurses asked for a slot than it had places, or it broke the rest rule. The app now warns when a request clashes with approved time off.
 - Certified coverage is weighted to outrank fairness. Raising that weight from 5 to 30 cut uncertified hours by two thirds and widened the equity spread from about 0.6 to 1.1. It also means nurses without the certification are scheduled for a smaller share of their contract (about 0.55 against 0.71 overall). That is a training gap showing up in the schedule, and the weight is editable.
 - Below roughly 0.9x capacity nothing schedules its way out: the engine covers more hours than the simple fill, but only with heavy overtime (about 45 hours a week across the unit) and by crossing the 60-hour cap, which it reports each time. The six-days-in-a-row limit is never crossed, so a few hours stay uncovered instead.
-- Against 60 randomized restarts the engine's plan was within 1% of the best found in most scenarios. The exceptions were five-nurse rosters at half capacity or less, where the gap reached about 20%.
+- Against 40 randomized restarts per scenario the engine's plan was within 2% of the best found in 29 of 30 scenarios, and identical in 18. The exception was a five-nurse roster at 0.44x capacity, 8% off.
 - Not simulated: mid-week call-offs, census-driven requirement changes, shift lengths other than 8 and 12 hours, or real preference data. The weights are defaults chosen from these runs, not validated with staff.
 
 ## Equity score
