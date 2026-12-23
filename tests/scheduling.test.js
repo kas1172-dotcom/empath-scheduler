@@ -158,6 +158,21 @@ test('nobody is scheduled more than six days in a row, even when that leaves hou
   }
 });
 
+test('uncovered hours come with the rule that blocked each nurse, and the roster check does the arithmetic', () => {
+  const nurses = [rn(1, { prefs: [7, 19] }), rn(2, { prefs: [7, 19], cert: false })];
+  const requests = [{ nurseId: 'n1', date: '2026-12-23', type: 'PTO', status: 'approved' }];
+  const input = { nurses, assignments: [], requests, holidays, requirement: { day: 1, night: 1, floor: 1 }, weekStart: WEEK };
+  const r = S.autoFill(input);
+  assert.ok(r.shortAfter > 0);
+  assert.equal(r.uncovered.reduce((s, g) => s + g.hours, 0), r.shortAfter);
+  assert.ok(r.uncovered.some(g => g.reasons['approved time off'] === 1));
+  const d = S.diagnose(input);
+  assert.equal(d.need, 168);
+  assert.equal(d.contracted, 72);
+  assert.equal(d.certified, 36);
+  assert.equal(d.singleCoverageHours, 168);
+});
+
 test('call-off replacements stay within role, explain exclusions, and rank by the same objective', () => {
   const nurses = roster();
   const filled = S.autoFill({ nurses, assignments: [], requests: [], holidays, requirement, weekStart: WEEK }).added;

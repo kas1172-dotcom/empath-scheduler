@@ -324,6 +324,21 @@ let DAYS = weekDays(WEEK_START);
 const DAY_NAMES = ["Mon","Tue","Wed","Thu","Fri","Sat","Sun"];
 
 function isoLocal(d){ return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; }
+// Turns a spreadsheet date cell into YYYY-MM-DD without letting the browser's time zone move it.
+// "2026-10-05" handed to new Date() is read as midnight UTC, which is still October 4 in every US
+// time zone, so typed dates are taken apart by hand, and date cells are read at noon so that either
+// convention the spreadsheet library uses (local midnight or UTC midnight) lands on the right day.
+function sheetDate(raw){
+  if(raw==null || raw==="") return null;
+  if(raw instanceof Date) return isNaN(raw) ? null : isoLocal(new Date(raw.getTime() + 12*3600*1000));
+  const s = String(raw).trim(), p2 = n => String(n).padStart(2,"0");
+  let m = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
+  if(m) return `${m[1]}-${p2(m[2])}-${p2(m[3])}`;
+  m = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{2,4})$/);
+  if(m) return `${m[3].length===2 ? "20"+m[3] : m[3]}-${p2(m[1])}-${p2(m[2])}`;
+  const d = new Date(s);
+  return isNaN(d) ? null : isoLocal(d);
+}
 function addDays(iso,n){ const d = new Date(iso+"T00:00:00"); d.setDate(d.getDate()+n); return isoLocal(d); }
 function todayISO(){ return isoLocal(new Date()); }
 function esc(s){ return String(s==null?"":s).replace(/[&<>"']/g, c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
@@ -333,6 +348,16 @@ function reqLabel(r){
   return r.type==="Off" ? "Day off" : r.type;
 }
 function statusClass(s){ return s==="rejected" ? "denied" : s; }
+
+// New Year's Day, Memorial Day, Independence Day, Labor Day, Thanksgiving and Christmas, computed for
+// the years around today so the demo never runs out of holidays the way a typed-in list does.
+function defaultHolidays(){
+  const out = [], y0 = new Date().getFullYear();
+  const nth = (y,m,dow,n)=>{ const d = new Date(y,m,1); d.setDate(1+((dow-d.getDay()+7)%7)+7*(n-1)); return isoLocal(d); };
+  const last = (y,m,dow)=>{ const d = new Date(y,m+1,0); d.setDate(d.getDate()-((d.getDay()-dow+7)%7)); return isoLocal(d); };
+  for(const y of [y0-1,y0,y0+1]) out.push(`${y}-01-01`, last(y,4,1), `${y}-07-04`, nth(y,8,1,1), nth(y,10,4,4), `${y}-12-25`);
+  return out;
+}
 
 let state = {
   mode:"manager",
@@ -346,7 +371,7 @@ let state = {
   weekStart: WEEK_START,
   otThreshold: 40,
   rules: EmPATHScheduling.mergeRules(), // equity weights, auto-fill weights and limits; all editable in Equity and rules
-  holidays: ["2026-11-26","2026-11-27","2026-12-25","2027-01-01"],
+  holidays: defaultHolidays(), // six common hospital holidays for last year, this year and next; editable in Census and FTE
   requirement: { day:2, night:1, floor:1, aideFloor:1 },
   ratioTarget: 5,
   censusViewMode: "week",
@@ -894,6 +919,26 @@ function shiftDetailHTML(){
     ${why.length ? `<h3>Why auto-fill chose ${esc(n.name)}</h3><ul class="why">${why.map(l=>`<li>${l}</li>`).join("")}</ul>` : ""}
   </div>`;
 }
+// Plain arithmetic on the roster against the requirement, shown before anyone presses auto-fill:
+// if the unit cannot be covered on contracted hours, no schedule will fix that, and it should say so.
+function staffingChecks(){
+  const d = EmPATHScheduling.diagnose(engineInput()), out = [], h = n => Math.round(n);
+  if(!d.headcount) return out;
+  if(d.contracted < d.need) out.push(["bad", `The requirement needs ${h(d.need)} nurse hours a week and the roster is contracted for ${h(d.contracted)}, about ${((d.need-d.contracted)/d.hoursPerFTE).toFixed(1)} FTE short. Auto-fill will lean on overtime and may still leave hours open.`]);
+  if(d.nightCapable < d.nightNeed) out.push(["warn", `Nights need ${h(d.nightNeed)} hours a week, but the nurses who can work nights are contracted for ${h(d.nightCapable)} in total.`]);
+  if(d.dayCapable < d.dayNeed) out.push(["warn", `Days need ${h(d.dayNeed)} hours a week, but the nurses who can work days are contracted for ${h(d.dayCapable)} in total.`]);
+  if(d.uncertified && d.certified < d.singleCoverageHours) out.push(["warn", `${h(d.singleCoverageHours)} hours a week have one nurse on alone, and that nurse should be crisis-certified. Certified nurses are contracted for ${h(d.certified)}, so some of those hours will go without.`]);
+  else if(d.uncertified && d.certifiedNightCapable < d.singleNightHours) out.push(["warn", `Nights have one nurse on alone for ${h(d.singleNightHours)} hours a week, but certified nurses who can work nights are contracted for only ${h(d.certifiedNightCapable)}.`]);
+  if(d.uncertified && d.singleCoverageHours===168) out.push(["warn", `Every hour is single coverage, so the ${d.uncertified} nurse${d.uncertified===1?"":"s"} without crisis certification can only be scheduled by leaving the unit without a certified nurse. Auto-fill will give them very few hours.`]);
+  return out;
+}
+function daysInRow(nurseId, date, excludeId){
+  const worked = new Set(state.assignments.filter(a=>a.nurseId===nurseId && a.id!==excludeId).map(a=>a.date));
+  let n = 1;
+  for(let d=addDays(date,-1); worked.has(d); d=addDays(d,-1)) n++;
+  for(let d=addDays(date,1); worked.has(d); d=addDays(d,1)) n++;
+  return n;
+}
 function coverageTab(){
   const nurses = state.nurses.filter(isNurseClass), aides = state.nurses.filter(n=>!isNurseClass(n));
   const nurseCov = weekCoverage(isNurseClass), aideCov = weekCoverage(n=>!isNurseClass(n));
@@ -917,6 +962,7 @@ function coverageTab(){
       <div class="tile"><b>${requiredFTE().toFixed(1)}<small> of ${availableFTE().toFixed(1)}</small></b><span>FTE the requirement needs, of FTE rostered</span></div>
       <div class="tile"><b>±${ledger.sd.toFixed(2)}</b><span>Equity spread across nurses</span></div>
     </div>
+    ${staffingChecks().map(([tone,text])=>`<div class="flag ${tone} block staffing">${text}</div>`).join("")}
     <div class="actions">
       <button class="btn" onclick="runAutoFill()" ${autoFillBusy?'disabled':''}>Auto-fill gaps</button>
       ${confirmingClear
@@ -997,6 +1043,7 @@ function editShift(id, field, value){
   if(viol==="overlap") notes.push("this overlaps another of their shifts");
   if(viol==="rest") notes.push(`this leaves under ${state.rules.limits.minRestHours} hours of rest next to another shift`);
   if(n?.role==="Manager" && managerOverlapsAt(a.date,a.start,a.duration,a.id)) notes.push("another manager is already on then");
+  if(n && daysInRow(n.id,a.date,a.id) > state.rules.limits.maxStreakDays) notes.push(`this makes more than ${state.rules.limits.maxStreakDays} days in a row`);
   flashMessage = notes.length ? `Saved, but check it: ${notes.join("; ")}.` : "";
   render();
 }
@@ -1032,6 +1079,7 @@ function confirmAddShift(nurseId,date){
   if(viol==="overlap"){ warn.innerHTML = `<span class="flag bad">Not added. It overlaps another of their shifts.</span>`; return; }
   if(viol==="rest"){ warn.innerHTML = `<span class="flag warn">This leaves under ${state.rules.limits.minRestHours} hours of rest next to another shift.</span> <button class="btn secondary" onclick="forceAdd('${nurseId}','${date}',${start},${dur})">Add anyway</button>`; return; }
   if(nurse(nurseId)?.role==="Manager" && managerOverlapsAt(date,start,dur,null)){ warn.innerHTML = `<span class="flag warn">Another manager is already on during this window.</span> <button class="btn secondary" onclick="forceAdd('${nurseId}','${date}',${start},${dur})">Add anyway</button>`; return; }
+  if(daysInRow(nurseId,date,null) > state.rules.limits.maxStreakDays){ warn.innerHTML = `<span class="flag warn">This makes more than ${state.rules.limits.maxStreakDays} days in a row for them.</span> <button class="btn secondary" onclick="forceAdd('${nurseId}','${date}',${start},${dur})">Add anyway</button>`; return; }
   forceAdd(nurseId,date,start,dur);
 }
 function forceAdd(nurseId,date,start,dur){
@@ -1148,7 +1196,11 @@ function applyAutoFill(){
   else if(!r.shortBefore) parts.push("Nothing to add. Every hour already meets the nurse requirement.");
   else parts.push("Nothing could be added.");
   if(r.moves) parts.push(`${plural(r.moves,"follow-up move")} then evened out the result.`);
-  if(r.shortAfter) parts.push(`${plural(r.shortAfter,"hour")} still short because nobody is free for them under the hard rules. Add coverage by hand or lower the requirement.`);
+  if(r.shortAfter){
+    parts.push(`${plural(r.shortAfter,"hour")} still short because no nurse can take them without breaking a hard rule.`);
+    const tell = g => Object.entries(g.reasons).filter(([k])=>k!=="free").sort((a,b)=>b[1]-a[1]).map(([k,v])=>`${v} ${k}`).join(", ");
+    parts.push(r.uncovered.slice(0,3).map(g=>`${fmtDayLong(g.date)} from ${fmtHour(g.start)}, ${plural(g.hours,"hour")}: ${tell(g)}.`).join(" ") + (r.uncovered.length>3 ? ` And ${plural(r.uncovered.length-3,"more gap")}.` : ""));
+  }
   if(r.capOverrides) parts.push(`${plural(r.capOverrides,"shift")} had to cross the ${state.rules.limits.weeklyCapHours}-hour weekly cap. Review those first.`);
   if(r.added.length) parts.push("New shifts carry a dot. Click one to see why that nurse got it.");
   autoFillNote = parts.join(" ");
@@ -1270,8 +1322,8 @@ async function handleSpreadsheetUpload(input){
         const fteKey = keys.find(k=>/fte/i.test(k));
         if(!dateKey || row[dateKey]==null){ skipped++; return; }
         let raw = row[dateKey], iso;
-        if(raw instanceof Date && !isNaN(raw)) iso = raw.toISOString().slice(0,10);
-        else { const d = new Date(raw); if(isNaN(d)){ skipped++; return; } iso = d.toISOString().slice(0,10); }
+        iso = sheetDate(raw);
+        if(!iso){ skipped++; return; }
         const day = dayKey && row[dayKey]!=null ? Number(row[dayKey]) : 0;
         const night = nightKey && row[nightKey]!=null ? Number(row[nightKey]) : 0;
         state.census[iso] = {day: isNaN(day)?0:day, night: isNaN(night)?0:night};
@@ -1342,8 +1394,8 @@ async function handleScheduleUpload(input){
         if(!dateKey || !nurseKey || row[dateKey]==null || row[nurseKey]==null) return;
         let iso;
         const raw = row[dateKey];
-        if(raw instanceof Date && !isNaN(raw)) iso = isoLocal(raw);
-        else { const d = new Date(raw); if(isNaN(d)){ badDates.push(`row ${i+2}`); return; } iso = isoLocal(d); }
+        iso = sheetDate(raw);
+        if(!iso){ badDates.push(`row ${i+2}`); return; }
         const name = String(row[nurseKey]).trim().toLowerCase();
         const n = state.nurses.find(x=>x.name.trim().toLowerCase()===name);
         if(!n){ skippedNames.add(String(row[nurseKey]).trim()); return; }

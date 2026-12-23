@@ -537,9 +537,55 @@
           pref: prefKind(ctx, n, s), soleCert: !!n.cert && !certOthers, overCap: !!s.overCap,
           alternatives: ctx.staff.filter(m => m.id !== n.id && !conflict(ctx, m, s, ex)).length } };
     });
-    return { added: result, shortBefore, shortAfter: countShort(ctx), capOverrides, moves, objective: objective(ctx) };
+    return { added: result, shortBefore, shortAfter: countShort(ctx), capOverrides, moves, objective: objective(ctx), uncovered: explainGaps(ctx) };
     };
     return { short: countShort(ctx), capOverrides, objective: objective(ctx), finish };
+  }
+
+  /* ---------- why is an hour still uncovered? ---------- */
+  // For every stretch of the week left below the requirement, ask each nurse why they could not take
+  // a shift there and tally the rule that stopped them. This turns "3 hours short" into something a
+  // manager can act on: approve less time off, relax a lock, or hire.
+  function explainGaps(ctx) {
+    const cov = coverageArray(ctx), out = [];
+    let t = 0;
+    while (t < 168) {
+      if (cov[t] >= ctx.requiredAt(t % 24)) { t++; continue; }
+      let end = t;
+      while (end < 168 && cov[end] < ctx.requiredAt(end % 24) && end - t < 12) end++;
+      const s0 = ctx.w0 * 24 + t, cand = { id: '?', d: Math.floor(s0 / 24), start: s0 % 24, dur: end - t, s: s0, e: s0 + (end - t) };
+      const reasons = {};
+      for (const n of ctx.staff) {
+        const c = conflict(ctx, n, cand, null) || 'free';
+        const label = c === 'cap' ? 'at the weekly hour cap' : c === 'free' ? 'free' : BLOCK_REASONS[c] || c;
+        reasons[label] = (reasons[label] || 0) + 1;
+      }
+      out.push({ date: isoOf(cand.d), start: cand.start, hours: end - t, reasons });
+      t = end;
+    }
+    return out;
+  }
+
+  /* ---------- can this roster cover this requirement at all? ---------- */
+  // Arithmetic only, no search: weekly hours the requirement asks for against the hours the roster is
+  // contracted for, split the ways that actually bind (nights, days, certified single coverage).
+  function diagnose(input) {
+    const ctx = makeContext(input, 'nurse'), L = ctx.rules.limits;
+    let need = 0, nightNeed = 0, dayNeed = 0, single = 0;
+    for (let h = 0; h < 24; h++) {
+      const r = ctx.requiredAt(h);
+      need += r * 7;
+      if (isNightHour(h)) nightNeed += r * 7; else dayNeed += r * 7;
+      if (r === 1) single += 7;
+    }
+    const hrs = list => list.reduce((s, n) => s + fteOf(n) * L.hoursPerFTE, 0);
+    const staff = ctx.staff;
+    return { need, contracted: hrs(staff), hoursPerFTE: L.hoursPerFTE,
+      nightNeed, nightCapable: hrs(staff.filter(n => n.shiftType !== 'day')),
+      dayNeed, dayCapable: hrs(staff.filter(n => n.shiftType !== 'night')),
+      singleCoverageHours: single, certified: hrs(staff.filter(n => n.cert)), certifiedNightCapable: hrs(staff.filter(n => n.cert && n.shiftType !== 'day')),
+      singleNightHours: (() => { let x = 0; for (let h = 0; h < 24; h++) if (isNightHour(h) && ctx.requiredAt(h) === 1) x += 7; return x; })(),
+      uncertified: staff.filter(n => !n.cert).length, headcount: staff.length };
   }
 
   /* ---------- call-off replacements ---------- */
@@ -575,5 +621,5 @@
   // search. Comparing many of these against autoFill estimates how much better a plan could exist.
   function randomRestart(input, rand) { return fillOnce(input, false, rand).finish(); }
 
-  return { randomRestart, DEFAULT_RULES, mergeRules, addDays, shiftBurden, equityLedger, autoFill, rankReplacements, shortHours, classOf };
+  return { diagnose, randomRestart, DEFAULT_RULES, mergeRules, addDays, shiftBurden, equityLedger, autoFill, rankReplacements, shortHours, classOf };
 });

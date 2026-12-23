@@ -50,7 +50,10 @@ Results at the default weights, seed 1 (a second seed agreed):
 | --- | --- | --- |
 | Hard-rule violations, 600 simulated weeks | 0 | 0 |
 | Units at 0.9x contracted capacity or better that were fully covered | 61 of 61 | 61 of 61 |
-| Understaffed units (under 0.9x) fully covered | 35 of 39 | 34 of 39 |
+| Understaffed units (under 0.9x) fully covered as planned | 35 of 39 | 34 of 39 |
+| Understaffed units still fully covered after call-offs | 30 of 39 | not modeled |
+| Call-offs covered by the top-ranked replacement, staffed units | 293 of 293, 20 into overtime | not modeled |
+| Call-offs covered, all units | 446 of 473, 140 into overtime, 10 over the weekly cap | not modeled |
 | Equity spread, standard deviation, staffed units | about 1.1 | about 7.8 |
 | Shifts matching a stated start preference | 84 to 89% | 69 to 73% |
 | Hours with nobody certified on, per week, staffed units | about 3.6 | about 24 |
@@ -63,7 +66,10 @@ What the simulation also shows:
 - Certified coverage is weighted to outrank fairness. Raising that weight from 5 to 30 cut uncertified hours by two thirds and widened the equity spread from about 0.6 to 1.1. It also means nurses without the certification are scheduled for a smaller share of their contract (about 0.55 against 0.71 overall). That is a training gap showing up in the schedule, and the weight is editable.
 - Below roughly 0.9x capacity nothing schedules its way out: the engine covers more hours than the simple fill, but only with heavy overtime (about 45 hours a week across the unit) and by crossing the 60-hour cap, which it reports each time. The six-days-in-a-row limit is never crossed, so a few hours stay uncovered instead.
 - Against 40 randomized restarts per scenario the engine's plan was within 2% of the best found in 29 of 30 scenarios, and identical in 18. The exception was a five-nurse roster at 0.44x capacity, 8% off.
-- Not simulated: mid-week call-offs, census-driven requirement changes, shift lengths other than 8 and 12 hours, or real preference data. The weights are defaults chosen from these runs, not validated with staff.
+- Call-offs are simulated at about one a week, each handed to the top-ranked replacement. In staffed units every one was covered and 7% of them cost overtime. In understaffed units 27 of 180 had nobody eligible and the shift went uncovered, which is why five units that were fully covered as planned did not stay that way.
+- When hours stay uncovered, auto-fill now lists each gap with the rule that blocked each nurse (time off, rest, days in a row, shift lock, weekly cap), and the shift board flags a roster that cannot cover the requirement on contracted hours before anyone runs it.
+- The low share of contract given to nurses without the crisis certification is structural, not a tuning problem. Where the requirement is one nurse at a time around the clock they got 0.12 of their contract (0.46 overall); with two on days it was 0.60 against 0.72; with two on both it was 0.83 against 0.84. A single-coverage hour needs a certified nurse, so the remedy is certification or double coverage, and the board says so.
+- Not simulated: census-driven requirement changes, shift lengths other than 8 and 12 hours, or real preference data. The weights are defaults chosen from these runs, not validated with staff.
 
 ## Equity score
 

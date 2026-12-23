@@ -152,12 +152,29 @@ function measure(sc, assignments, extra) {
 function runScenario(seed) {
   const sc = makeScenario(seed);
   let eng = [], nv = [], ms = 0, capOverrides = 0, moves = 0;
+  const co = { total: 0, covered: 0, overtime: 0, overCap: 0, nobody: 0, lostHours: 0 }, cr = rng(seed + 777);
+  let planned = []; // the schedule as auto-fill produced it, before any call-off changed who holds a shift
   for (let w = 0; w < WEEKS; w++) {
     const weekStart = S.addDays(START, w * 7);
     const t0 = process.hrtime.bigint();
     const r = S.autoFill({ nurses: sc.nurses, assignments: eng, requests: sc.requests, holidays: sc.holidays, requirement: sc.requirement, weekStart, rules: RULES, idPrefix: 'w' + w + '-' });
     ms = Math.max(ms, Number(process.hrtime.bigint() - t0) / 1e6);
     eng = eng.concat(r.added.map(({ why, auto, ...a }) => a)); capOverrides += r.capOverrides; moves += r.moves;
+    planned = planned.concat(r.added.map(a => ({ nurseId: a.nurseId, date: a.date, start: a.start, duration: a.duration })));
+    // Call-offs: about one a week. The top-ranked replacement under the cap takes the shift; if the
+    // ranking is empty the shift is lost and its hours go uncovered.
+    const calls = (cr() < 0.6 ? 1 : 0) + (cr() < 0.25 ? 1 : 0);
+    for (let c = 0; c < calls; c++) {
+      const thisWeek = eng.filter(a => dn(a.date) >= dn(weekStart) && dn(a.date) < dn(weekStart) + 7);
+      if (!thisWeek.length) break;
+      const target = thisWeek[Math.floor(cr() * thisWeek.length)];
+      const out = S.rankReplacements({ nurses: sc.nurses, assignments: eng, requests: sc.requests, holidays: sc.holidays, requirement: sc.requirement, weekStart, rules: RULES, shiftId: target.id });
+      co.total++;
+      const pick = out.candidates.find(x => !x.overCap) || out.candidates[0];
+      if (!pick) { co.nobody++; co.lostHours += target.duration; eng = eng.filter(a => a.id !== target.id); continue; }
+      co.covered++; if (pick.overtime > 0) co.overtime++; if (pick.overCap) co.overCap++;
+      target.nurseId = pick.nurseId;
+    }
     nv = nv.concat(naiveFill(sc, nv, weekStart));
   }
   const inHorizon = a => dn(a.date) >= dn(START);
@@ -165,21 +182,23 @@ function runScenario(seed) {
   const reasons = {};
   const byId = new Map(sc.nurses.map(n => [n.id, n]));
   for (const q of sc.requests.filter(q => q.type === 'Desired shift' && q.status === 'approved')) {
-    if (eng.some(a => a.nurseId === q.nurseId && a.date === q.date && Math.abs(a.start - q.start) <= 2)) continue;
-    const s = dn(q.date) * 24 + q.start, mine = eng.filter(a => a.nurseId === q.nurseId);
+    if (planned.some(a => a.nurseId === q.nurseId && a.date === q.date && Math.abs(a.start - q.start) <= 2)) continue;
+    const s = dn(q.date) * 24 + q.start, mine = planned.filter(a => a.nurseId === q.nurseId);
     const need = Math.max(q.start === 7 ? sc.requirement.day : sc.requirement.night, 1);
-    const sameSlot = eng.filter(a => a.date === q.date && a.start === q.start);
+    const sameSlot = planned.filter(a => a.date === q.date && a.start === q.start);
     const rivals = sc.requests.filter(o => o !== q && o.type === 'Desired shift' && o.status === 'approved' && o.date === q.date && o.start === q.start).length;
     let why = 'unexplained';
     if (sc.requests.some(o => o.nurseId === q.nurseId && o.date === q.date && o.status === 'approved' && o.type !== 'Desired shift')) why = 'own approved time off that day';
     else if (sc.requests.some(o => o !== q && o.nurseId === q.nurseId && o.date === q.date && o.type === 'Desired shift' && o.status === 'approved')) why = 'two requests same day';
     else if (rivals >= need) why = 'more requests than slots';
-    else if (byId.get(q.nurseId).role === 'Manager' && eng.some(a => a.nurseId !== q.nurseId && byId.get(a.nurseId).role === 'Manager' && abs(a) < s + 12 && s < abs(a) + a.duration)) why = 'another manager on';
+    else if (byId.get(q.nurseId).role === 'Manager' && planned.some(a => a.nurseId !== q.nurseId && byId.get(a.nurseId).role === 'Manager' && abs(a) < s + 12 && s < abs(a) + a.duration)) why = 'another manager on';
     else if (mine.some(a => { const g = s >= abs(a) + a.duration ? s - abs(a) - a.duration : abs(a) - (s + 12); return g < 10; })) why = 'rest or overlap with own shift';
     else if (sameSlot.length >= need) why = 'slot already full';
     reasons[why] = (reasons[why] || 0) + 1;
   }
-  return { sc, reasons, engine: measure(sc, eng, { ms, capOverrides, moves }), naive: measure(sc, nv, {}) };
+  const wantedList = sc.requests.filter(q => q.type === 'Desired shift' && q.status === 'approved');
+  const honoredPlan = wantedList.filter(q => planned.some(a => a.nurseId === q.nurseId && a.date === q.date && Math.abs(a.start - q.start) <= 2)).length;
+  return { sc, reasons, co, engine: measure(sc, eng, { ms, capOverrides, moves, honoredPlan }), naive: measure(sc, nv, {}) };
 }
 
 module.exports = { makeScenario, runScenario, START };
@@ -187,7 +206,7 @@ if (require.main !== module) return;
 
 const results = [];
 for (let i = 0; i < N; i++) results.push(runScenario(SEED * 1000 + i));
-if (JSON_OUT) { console.log(JSON.stringify(results.map(r => ({ seed: r.sc.seed, size: r.sc.size, ratio: r.sc.ratio, req: r.sc.requirement, nightCapable: r.sc.nightCapable, requestRate: r.sc.requestRate, engine: r.engine, naive: r.naive })))); process.exit(0); }
+if (JSON_OUT) { console.log(JSON.stringify(results.map(r => ({ seed: r.sc.seed, co: r.co, size: r.sc.size, ratio: r.sc.ratio, req: r.sc.requirement, nightCapable: r.sc.nightCapable, requestRate: r.sc.requestRate, engine: r.engine, naive: r.naive })))); process.exit(0); }
 
 const avg = (arr, f) => arr.length ? arr.reduce((s, x) => s + f(x), 0) / arr.length : NaN;
 const pct = x => (100 * x).toFixed(1) + '%', f2 = x => Number.isFinite(x) ? x.toFixed(2) : 'n/a';
@@ -202,7 +221,7 @@ for (const [name, test] of buckets) {
   console.log(`\n${name}: ${rs.length} scenarios`);
   row('engine', rs, 'engine'); row('naive', rs, 'naive');
 }
-const wanted = results.reduce((s, r) => s + r.engine.wanted, 0), honored = results.reduce((s, r) => s + r.engine.honored, 0);
+const wanted = results.reduce((s, r) => s + r.engine.wanted, 0), honored = results.reduce((s, r) => s + r.engine.honoredPlan, 0);
 const g = (rs, k) => f2(avg(rs.filter(r => r.engine.groups[k] !== null), r => r.engine.groups[k]));
 const staffed = results.filter(r => r.sc.ratio >= 1.1);
 console.log(`\nshare of contracted hours actually scheduled, engine, scenarios at 1.1x and up: overall ${f2(avg(staffed, r => r.engine.meanU))}  part-time ${g(staffed, 'part')}  full-time ${g(staffed, 'full')}  night-preferring ${g(staffed, 'night')}  others ${g(staffed, 'day')}  not certified ${g(staffed, 'uncert')}`);
@@ -210,7 +229,11 @@ const under = results.filter(r => r.sc.ratio < 0.9);
 console.log(`longest run of consecutive days, engine: understaffed max ${Math.max(...under.map(r => r.engine.maxStreak))}, median ${under.map(r => r.engine.maxStreak).sort((a, b) => a - b)[Math.floor(under.length / 2)]}; everyone else max ${Math.max(...results.filter(r => r.sc.ratio >= 0.9).map(r => r.engine.maxStreak))}`);
 console.log(`\napproved shift requests honored: ${honored}/${wanted} (${pct(honored / wanted)})`);
 console.log(`slowest single auto-fill: ${Math.max(...results.map(r => r.engine.ms)).toFixed(0)} ms, median ${results.map(r => r.engine.ms).sort((a, b) => a - b)[Math.floor(N / 2)].toFixed(0)} ms`);
+const co = k => results.reduce((s, r) => s + r.co[k], 0);
+console.log(`call-offs: ${co('covered')}/${co('total')} covered by the top-ranked replacement (${co('overtime')} into overtime, ${co('overCap')} over the weekly cap); ${co('nobody')} had no eligible replacement`);
+const staffedCo = k => results.filter(r => r.sc.ratio >= 0.9).reduce((s, r) => s + r.co[k], 0);
+console.log(`  of those, units at 0.9x and up: ${staffedCo('covered')}/${staffedCo('total')} covered, ${staffedCo('overtime')} into overtime`);
 const reasons = {}; for (const r of results) for (const [k, v] of Object.entries(r.reasons)) reasons[k] = (reasons[k] || 0) + v;
 console.log('requests not honored, by cause:', JSON.stringify(reasons));
-const worse = results.filter(r => r.engine.short > r.naive.short);
-console.log(`scenarios where the engine left more hours short than the naive fill: ${worse.length}${worse.length ? '  seeds ' + worse.map(r => `${r.sc.seed}(${r.engine.short} vs ${r.naive.short})`).join(', ') : ''}`);
+const worse = results.filter(r => r.engine.short - r.co.lostHours > r.naive.short);
+console.log(`scenarios where the engine planned fewer covered hours than the naive fill (call-off losses excluded): ${worse.length}${worse.length ? '  seeds ' + worse.map(r => `${r.sc.seed}(${r.engine.short} vs ${r.naive.short})`).join(', ') : ''}`);
