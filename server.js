@@ -155,7 +155,7 @@ Rules:
   - time_off: nurseName, startDate, endDate (inclusive; same date twice for one day), offType ("PTO" or "Off") — marks every day in that range approved-off and clears any shifts already on the books for them in that range
   - set_fte: nurseName, fte (a number, typically 0-1.2)
   - set_census: date, day (integer patient count), night (integer patient count)
-- Stay inside this domain: shifts, time off, census, FTE. For anything else (adding/removing a nurse entirely, changing role or cert status, pay/budget figures), say in "reply" that it needs to be done directly in the Roster or Census & FTE tab, you can't do it from here.
+- Stay inside this domain: shifts, time off, census, FTE. For anything else (adding/removing a nurse entirely, changing role, pay/budget figures), say in "reply" that it needs to be done directly in the Roster or Census & FTE tab, you can't do it from here.
 - Standard shift length is 12 hours; day band is roughly 7a-7p, night 7p-7a; a week runs Monday-Sunday.
 - Be concise, this is a working manager, not a chat companion.`;
 

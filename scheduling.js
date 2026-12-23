@@ -16,7 +16,6 @@
      equity      variance of projected equity scores, so burdensome shifts go to whoever has carried least
      preference  shifts that miss a stated start preference (approved shift requests are placed first)
      fatigue     consecutive days past the limit, and quick day/night turnarounds
-     cert        hours staffed with nobody crisis-certified on
    Hard rules (time off, rest, overlap, shift-type lock, one manager at a time, days in a row, weekly
    cap) are never
    traded against the objective: a candidate who breaks one is not considered at all. */
@@ -51,7 +50,7 @@
       windowWeeks: 26    // events older than this are dropped entirely
     },
     limits: { minRestHours: 10, weeklyCapHours: 60, maxConsecutiveDays: 3, maxStreakDays: 6, hoursPerFTE: 36, overtimeHours: 40 },
-    weights: { load: 10, overTarget: 4, overtime: 10, equity: 1, preference: 3, desired: 6, fatigue: 3, flip: 1.5, cert: 30 },
+    weights: { load: 10, overTarget: 4, overtime: 10, equity: 1, preference: 3, desired: 6, fatigue: 3, flip: 1.5 },
     search: { restarts: 6, polish: 3 },
     shiftLengths: [8, 12]
   };
@@ -326,19 +325,6 @@
       const mean = scores.reduce((a, b) => a + b, 0) / scores.length;
       total += w.equity * scores.reduce((a, s) => a + (s - mean) * (s - mean), 0);
     }
-    if (ctx.pool === 'nurse' && w.cert > 0) {
-      const any = new Uint8Array(168), cert = new Uint8Array(168);
-      for (const s of ctx.shifts) {
-        const n = ctx.byId.get(s.nurseId);
-        for (let t = Math.max(s.s, w0 * 24); t < Math.min(s.e, (w0 + 7) * 24); t++) {
-          any[t - w0 * 24] = 1;
-          if (n && n.cert) cert[t - w0 * 24] = 1;
-        }
-      }
-      let uncert = 0;
-      for (let i = 0; i < 168; i++) if (any[i] && !cert[i]) uncert++;
-      total += w.cert * uncert / 12;
-    }
     return total;
   }
 
@@ -525,16 +511,10 @@
       const n = ctx.byId.get(s.nurseId), fte = fteOf(n), b = burdenOf(ctx, s);
       const base = ctx.ledger.byId[n.id] ? ctx.ledger.byId[n.id].score : 0;
       const ex = new Set([s.id]);
-      let certOthers = false;
-      for (const o of ctx.shifts) {
-        if (o.id === s.id || !(o.s < s.e && s.s < o.e)) continue;
-        const other = ctx.byId.get(o.nurseId);
-        if (other && other.cert) certOthers = true;
-      }
       return { id: s.id, nurseId: s.nurseId, date: isoOf(s.d), start: s.start, duration: s.dur, auto: true,
         why: { hoursAfter: hoursInWeek(ctx, n.id), target: Math.round(fte * rules.limits.hoursPerFTE * 10) / 10,
           burden: Math.round(b.total * 100) / 100, equityDelta: Math.round((base - mean) * 100) / 100,
-          pref: prefKind(ctx, n, s), soleCert: !!n.cert && !certOthers, overCap: !!s.overCap,
+          pref: prefKind(ctx, n, s), overCap: !!s.overCap,
           alternatives: ctx.staff.filter(m => m.id !== n.id && !conflict(ctx, m, s, ex)).length } };
     });
     return { added: result, shortBefore, shortAfter: countShort(ctx), capOverrides, moves, objective: objective(ctx), uncovered: explainGaps(ctx) };
@@ -568,24 +548,21 @@
 
   /* ---------- can this roster cover this requirement at all? ---------- */
   // Arithmetic only, no search: weekly hours the requirement asks for against the hours the roster is
-  // contracted for, split the ways that actually bind (nights, days, certified single coverage).
+  // contracted for, split the ways that actually bind (nights and days).
   function diagnose(input) {
     const ctx = makeContext(input, 'nurse'), L = ctx.rules.limits;
-    let need = 0, nightNeed = 0, dayNeed = 0, single = 0;
+    let need = 0, nightNeed = 0, dayNeed = 0;
     for (let h = 0; h < 24; h++) {
       const r = ctx.requiredAt(h);
       need += r * 7;
       if (isNightHour(h)) nightNeed += r * 7; else dayNeed += r * 7;
-      if (r === 1) single += 7;
     }
     const hrs = list => list.reduce((s, n) => s + fteOf(n) * L.hoursPerFTE, 0);
     const staff = ctx.staff;
     return { need, contracted: hrs(staff), hoursPerFTE: L.hoursPerFTE,
       nightNeed, nightCapable: hrs(staff.filter(n => n.shiftType !== 'day')),
       dayNeed, dayCapable: hrs(staff.filter(n => n.shiftType !== 'night')),
-      singleCoverageHours: single, certified: hrs(staff.filter(n => n.cert)), certifiedNightCapable: hrs(staff.filter(n => n.cert && n.shiftType !== 'day')),
-      singleNightHours: (() => { let x = 0; for (let h = 0; h < 24; h++) if (isNightHour(h) && ctx.requiredAt(h) === 1) x += 7; return x; })(),
-      uncertified: staff.filter(n => !n.cert).length, headcount: staff.length };
+      headcount: staff.length };
   }
 
   /* ---------- call-off replacements ---------- */
@@ -608,7 +585,7 @@
       const cost = objective(ctx), hoursAfter = hoursInWeek(ctx, n.id);
       s.nurseId = holder.id;
       const row = ctx.ledger.byId[n.id];
-      candidates.push({ nurseId: n.id, cost, hoursAfter, cert: !!n.cert,
+      candidates.push({ nurseId: n.id, cost, hoursAfter,
         overtime: Math.max(0, hoursAfter - L.overtimeHours), overCap: hoursAfter > L.weeklyCapHours,
         equityScore: row ? row.score : null, equityDelta: row ? row.score - ctx.ledger.mean : null,
         pref: prefKind(ctx, n, s) });

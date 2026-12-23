@@ -5,10 +5,10 @@ const S = require('../scheduling.js');
 const WEEK = '2026-12-21'; // a Monday; Friday the 25th is a holiday
 const holidays = ['2026-12-25'];
 const requirement = { day: 2, night: 1, floor: 1 };
-const rn = (i, extra = {}) => ({ id: 'n' + i, name: 'Nurse ' + i, role: 'RN', fte: 1, cert: true, prefs: [7], ...extra });
+const rn = (i, extra = {}) => ({ id: 'n' + i, name: 'Nurse ' + i, role: 'RN', fte: 1, prefs: [7], ...extra });
 const roster = () => [
   rn(1, { role: 'Manager', shiftType: 'day' }), rn(2, { role: 'Manager', shiftType: 'day' }), rn(3), rn(4, { fte: 0.5 }),
-  rn(5, { prefs: [19], shiftType: 'night' }), rn(6, { prefs: [19] }), rn(7, { prefs: [19] }), rn(8, { cert: false }),
+  rn(5, { prefs: [19], shiftType: 'night' }), rn(6, { prefs: [19] }), rn(7, { prefs: [19] }), rn(8),
   rn(9, { prefs: [7, 19] }), rn(10, { prefs: [19] }), { id: 'a1', name: 'Aide 1', role: 'Aide', fte: 1 }
 ];
 const abs = a => Date.parse(a.date + 'T00:00:00Z') / 3600000 + a.start;
@@ -159,7 +159,7 @@ test('nobody is scheduled more than six days in a row, even when that leaves hou
 });
 
 test('uncovered hours come with the rule that blocked each nurse, and the roster check does the arithmetic', () => {
-  const nurses = [rn(1, { prefs: [7, 19] }), rn(2, { prefs: [7, 19], cert: false })];
+  const nurses = [rn(1, { prefs: [7, 19] }), rn(2, { prefs: [7, 19] })];
   const requests = [{ nurseId: 'n1', date: '2026-12-23', type: 'PTO', status: 'approved' }];
   const input = { nurses, assignments: [], requests, holidays, requirement: { day: 1, night: 1, floor: 1 }, weekStart: WEEK };
   const r = S.autoFill(input);
@@ -169,8 +169,8 @@ test('uncovered hours come with the rule that blocked each nurse, and the roster
   const d = S.diagnose(input);
   assert.equal(d.need, 168);
   assert.equal(d.contracted, 72);
-  assert.equal(d.certified, 36);
-  assert.equal(d.singleCoverageHours, 168);
+  assert.equal(d.nightNeed, 84);
+  assert.equal(d.nightCapable, 72);
 });
 
 test('call-off replacements stay within role, explain exclusions, and rank by the same objective', () => {

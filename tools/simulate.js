@@ -1,12 +1,12 @@
 /* Randomized stress test for scheduling.js.
    Usage: node tools/simulate.js [scenarios=100] [weeks=6] [seed=1]
-   Every scenario draws a roster (size, FTE mix, locks, preferences, certification), a coverage
+   Every scenario draws a roster (size, FTE mix, locks, preferences), a coverage
    requirement, holidays and a stream of requests, then schedules consecutive weeks from empty.
    Hard rules are re-checked here by code that shares nothing with the engine. */
 const S = require('../scheduling.js');
 const [N = 100, WEEKS = 6, SEED = 1] = process.argv.slice(2).map(Number);
 const JSON_OUT = process.argv.includes('--json');
-const RULES = process.env.RULES ? JSON.parse(process.env.RULES) : undefined; // e.g. RULES='{"weights":{"cert":15}}'
+const RULES = process.env.RULES ? JSON.parse(process.env.RULES) : undefined; // e.g. RULES='{"weights":{"equity":2}}'
 
 function rng(seed) { let a = seed >>> 0; return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 const DAY = 86400000, START = '2027-01-04'; // a Monday
@@ -25,9 +25,9 @@ function makeScenario(seed) {
     const shiftType = mgr ? 'day' : chance(0.12) ? 'night' : chance(0.08) ? 'day' : 'any';
     const prefs = shiftType === 'night' ? [19] : shiftType === 'day' ? [7] : lean < 0.45 ? [7] : lean < 0.75 ? [19] : lean < 0.92 ? [7, 19] : [];
     nurses.push({ id: 'n' + i, name: 'N' + i, role: mgr ? 'Manager' : 'RN', fte: mgr ? 1 : pick([1, 1, 1, 1, 0.9, 0.8, 0.6, 0.5, 0.5, 0.3]),
-      cert: mgr || chance(0.75), shiftType, prefs });
+      shiftType, prefs });
   }
-  for (let i = 0; i < 3; i++) nurses.push({ id: 'a' + i, name: 'A' + i, role: 'Aide', fte: 1, cert: false, shiftType: 'any', prefs: [7] });
+  for (let i = 0; i < 3; i++) nurses.push({ id: 'a' + i, name: 'A' + i, role: 'Aide', fte: 1, shiftType: 'any', prefs: [7] });
   const requirement = { day: pick([1, 2, 2, 2, 3]), night: pick([1, 1, 1, 2]), floor: 1 };
   const holidays = chance(0.5) ? [S.addDays(START, Math.floor(r() * WEEKS * 7))] : [];
   const requestRate = pick([0, 0.05, 0.1, 0.15, 0.25]); // approved days off per nurse per week
@@ -115,13 +115,13 @@ function measure(sc, assignments, extra) {
   const rns = sc.nurses.filter(n => n.role !== 'Aide'), byId = new Map(sc.nurses.map(n => [n.id, n]));
   const end = S.addDays(START, WEEKS * 7 - 1);
   const reqAt = h => Math.max(h >= 7 && h < 19 ? sc.requirement.day : sc.requirement.night, 1);
-  const cov = new Int16Array(WEEKS * 168), cert = new Int16Array(WEEKS * 168), base = dn(START) * 24;
-  for (const a of assignments) for (let t = Math.max(0, abs(a) - base); t < Math.min(cov.length, abs(a) + a.duration - base); t++) { cov[t]++; if (byId.get(a.nurseId).cert) cert[t]++; }
-  let short = 0, uncert = 0, over = 0;
-  for (let t = 7; t < cov.length; t++) { const need = reqAt(t % 24); if (cov[t] < need) short += need - cov[t]; if (cov[t] > need) over += cov[t] - need; if (cov[t] > 0 && !cert[t]) uncert++; }
+  const cov = new Int16Array(WEEKS * 168), base = dn(START) * 24;
+  for (const a of assignments) for (let t = Math.max(0, abs(a) - base); t < Math.min(cov.length, abs(a) + a.duration - base); t++) cov[t]++;
+  let short = 0, over = 0;
+  for (let t = 7; t < cov.length; t++) { const need = reqAt(t % 24); if (cov[t] < need) short += need - cov[t]; if (cov[t] > need) over += cov[t] - need; }
   // hours against contract, per nurse per week
   let overtime = 0, capWeeks = 0, devSum = 0, devN = 0, underSum = 0;
-  const util = [], grp = { part: [], full: [], night: [], day: [], uncert: [] };
+  const util = [], grp = { part: [], full: [], night: [], day: [] };
   for (const n of rns) {
     let total = 0;
     for (let w = 0; w < WEEKS; w++) {
@@ -132,7 +132,6 @@ function measure(sc, assignments, extra) {
     util.push(total / (WEEKS * n.fte * 36));
     (n.fte <= 0.6 ? grp.part : grp.full).push(util[util.length - 1]);
     if (n.role !== 'Manager') (n.prefs.length === 1 && n.prefs[0] === 19 ? grp.night : grp.day).push(util[util.length - 1]);
-    if (!n.cert) grp.uncert.push(util[util.length - 1]);
   }
   const meanU = util.reduce((a, b) => a + b, 0) / util.length;
   const utilSd = Math.sqrt(util.reduce((a, u) => a + (u - meanU) ** 2, 0) / util.length);
@@ -144,8 +143,8 @@ function measure(sc, assignments, extra) {
   const honored = wanted.filter(q => assignments.some(a => a.nurseId === q.nurseId && a.date === q.date && Math.abs(a.start - q.start) <= 2)).length;
   const au = audit(sc, assignments);
   const m = a => a.length ? a.reduce((x, y) => x + y, 0) / a.length : null;
-  const groups = { part: m(grp.part), full: m(grp.full), night: m(grp.night), day: m(grp.day), uncert: m(grp.uncert) };
-  return { short, shortPct: short / (WEEKS * sc.demand), over, uncert, overtime, capWeeks, utilSd, meanU, equitySd: L.sd, equityRange: L.max - L.min,
+  const groups = { part: m(grp.part), full: m(grp.full), night: m(grp.night), day: m(grp.day) };
+  return { short, shortPct: short / (WEEKS * sc.demand), over, overtime, capWeeks, utilSd, meanU, equitySd: L.sd, equityRange: L.max - L.min,
     groups, prefRate: prefTotal ? prefHit / prefTotal : null, wanted: wanted.length, honored, ...au, ...extra };
 }
 
@@ -214,7 +213,7 @@ const hard = r => Object.values(r.engine.v).reduce((a, b) => a + b, 0) - r.engin
 console.log(`${N} scenarios x ${WEEKS} weeks, seed ${SEED}`);
 console.log(`hard-rule violations (independent audit): ${results.reduce((s, r) => s + hard(r), 0)}   weeks over the 60h cap: ${results.reduce((s, r) => s + r.engine.capWeeks, 0)} (reported overrides ${results.reduce((s, r) => s + r.engine.capOverrides, 0)})`);
 const buckets = [['understaffed, under 0.9x', r => r.sc.ratio < 0.9], ['tight, 0.9 to 1.1x', r => r.sc.ratio >= 0.9 && r.sc.ratio < 1.1], ['comfortable, 1.1 to 1.5x', r => r.sc.ratio >= 1.1 && r.sc.ratio < 1.5], ['overstaffed, 1.5x and up', r => r.sc.ratio >= 1.5]];
-const row = (label, rs, who) => console.log(`  ${label.padEnd(8)} short ${pct(avg(rs, r => r[who].shortPct)).padStart(6)}  fully covered ${String(rs.filter(r => r[who].short === 0).length).padStart(3)}/${rs.length}  OT h/wk ${f2(avg(rs, r => r[who].overtime / WEEKS)).padStart(6)}  util sd ${f2(avg(rs, r => r[who].utilSd))}  equity sd ${f2(avg(rs, r => r[who].equitySd)).padStart(5)}  pref ${pct(avg(rs.filter(r => r[who].prefRate !== null), r => r[who].prefRate)).padStart(6)}  streak>3 days ${f2(avg(rs, r => r[who].fatigueDays / WEEKS)).padStart(5)}/wk  flips ${f2(avg(rs, r => r[who].flips / WEEKS))}/wk  uncert h/wk ${f2(avg(rs, r => r[who].uncert / WEEKS))}  extra h/wk ${f2(avg(rs, r => r[who].over / WEEKS))}`);
+const row = (label, rs, who) => console.log(`  ${label.padEnd(8)} short ${pct(avg(rs, r => r[who].shortPct)).padStart(6)}  fully covered ${String(rs.filter(r => r[who].short === 0).length).padStart(3)}/${rs.length}  OT h/wk ${f2(avg(rs, r => r[who].overtime / WEEKS)).padStart(6)}  util sd ${f2(avg(rs, r => r[who].utilSd))}  equity sd ${f2(avg(rs, r => r[who].equitySd)).padStart(5)}  pref ${pct(avg(rs.filter(r => r[who].prefRate !== null), r => r[who].prefRate)).padStart(6)}  streak>3 days ${f2(avg(rs, r => r[who].fatigueDays / WEEKS)).padStart(5)}/wk  flips ${f2(avg(rs, r => r[who].flips / WEEKS))}/wk  extra h/wk ${f2(avg(rs, r => r[who].over / WEEKS))}`);
 for (const [name, test] of buckets) {
   const rs = results.filter(test);
   if (!rs.length) continue;
@@ -224,7 +223,7 @@ for (const [name, test] of buckets) {
 const wanted = results.reduce((s, r) => s + r.engine.wanted, 0), honored = results.reduce((s, r) => s + r.engine.honoredPlan, 0);
 const g = (rs, k) => f2(avg(rs.filter(r => r.engine.groups[k] !== null), r => r.engine.groups[k]));
 const staffed = results.filter(r => r.sc.ratio >= 1.1);
-console.log(`\nshare of contracted hours actually scheduled, engine, scenarios at 1.1x and up: overall ${f2(avg(staffed, r => r.engine.meanU))}  part-time ${g(staffed, 'part')}  full-time ${g(staffed, 'full')}  night-preferring ${g(staffed, 'night')}  others ${g(staffed, 'day')}  not certified ${g(staffed, 'uncert')}`);
+console.log(`\nshare of contracted hours actually scheduled, engine, scenarios at 1.1x and up: overall ${f2(avg(staffed, r => r.engine.meanU))}  part-time ${g(staffed, 'part')}  full-time ${g(staffed, 'full')}  night-preferring ${g(staffed, 'night')}  others ${g(staffed, 'day')}`);
 const under = results.filter(r => r.sc.ratio < 0.9);
 console.log(`longest run of consecutive days, engine: understaffed max ${Math.max(...under.map(r => r.engine.maxStreak))}, median ${under.map(r => r.engine.maxStreak).sort((a, b) => a - b)[Math.floor(under.length / 2)]}; everyone else max ${Math.max(...results.filter(r => r.sc.ratio >= 0.9).map(r => r.engine.maxStreak))}`);
 console.log(`\napproved shift requests honored: ${honored}/${wanted} (${pct(honored / wanted)})`);

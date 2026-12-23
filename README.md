@@ -36,40 +36,38 @@ All of this lives in `scheduling.js`, which is pure, dependency-free and covered
 | Even burden | Variance of projected equity scores across nurses |
 | Start preference | Shifts outside a stated start time |
 | Fatigue | Days in a row past the limit, and day-to-night turnarounds inside 24 hours |
-| Certified coverage | Hours staffed with nobody crisis-certified on |
 
 **Search.** Approved shift requests are placed first and pinned. Holiday, weekend and night bands are filled next, while every week is still open. Several drafts are built (hardest-first, chronological, and seeded randomized restarts), the most promising are improved by a local search that moves or swaps the shifts it added, and the best plan is kept. Hand-placed shifts are never touched. The same inputs always give the same plan. This is a heuristic, not a proof of optimality.
 
 ## How it holds up in simulation
 
-`npm run simulate` schedules 100 randomized units for six consecutive weeks each. Roster size (5 to 16 nurses), FTE mix, days-only and nights-only staff, start preferences, certification, the coverage requirement, holidays and a stream of approved and denied requests are all drawn at random. Hard rules are re-checked by audit code that shares nothing with the engine, and a deliberately simple fill (chronological, fewest hours first, same hard rules) is run beside it for comparison. `npm run gap` compares the engine with the best of 60 randomized restarts per scenario.
+`npm run simulate` schedules 100 randomized units for six consecutive weeks each. Roster size (5 to 16 nurses), FTE mix, days-only and nights-only staff, start preferences, the coverage requirement, holidays and a stream of approved and denied requests are all drawn at random. About one shift a week is called off and handed to the top-ranked replacement. Hard rules are re-checked by audit code that shares nothing with the engine, and a deliberately simple fill (chronological, fewest hours first, same hard rules) is run beside it for comparison.
 
-Results at the default weights, seed 1 (a second seed agreed):
+Results at the default weights, seed 1 (a second seed agreed on every hard-rule and coverage line):
 
 | Measure | Engine | Simple fill |
 | --- | --- | --- |
 | Hard-rule violations, 600 simulated weeks | 0 | 0 |
 | Units at 0.9x contracted capacity or better that were fully covered | 61 of 61 | 61 of 61 |
-| Understaffed units (under 0.9x) fully covered as planned | 35 of 39 | 34 of 39 |
+| Understaffed units (under 0.9x) fully covered as planned | 38 of 39 | 36 of 39 |
 | Understaffed units still fully covered after call-offs | 30 of 39 | not modeled |
-| Call-offs covered by the top-ranked replacement, staffed units | 293 of 293, 20 into overtime | not modeled |
-| Call-offs covered, all units | 446 of 473, 140 into overtime, 10 over the weekly cap | not modeled |
-| Equity spread, standard deviation, staffed units | about 1.1 | about 7.8 |
-| Shifts matching a stated start preference | 84 to 89% | 69 to 73% |
-| Hours with nobody certified on, per week, staffed units | about 3.6 | about 24 |
-| Approved shift requests honored | 95% | not modeled |
-| Slowest single fill / median | 0.5 s / 0.11 s | |
+| Equity spread, standard deviation, staffed units | about 0.8 | about 8.0 |
+| Spread in share of contract worked, staffed units | 0.12 | 0.42 |
+| Shifts matching a stated start preference | 86 to 91% | 65 to 76% |
+| Approved shift requests honored | 97% | not modeled |
+| Call-offs covered by the top-ranked replacement, staffed units | 286 of 286, 12 into overtime | not modeled |
+| Call-offs covered, all units | 459 of 473, 144 into overtime, 4 over the weekly cap | not modeled |
+| Slowest single fill / median | 0.7 s / 0.12 s | |
 
 What the simulation also shows:
 
-- Every unhonored shift request had a concrete cause: the same nurse had approved time off that day, more nurses asked for a slot than it had places, or it broke the rest rule. The app now warns when a request clashes with approved time off.
-- Certified coverage is weighted to outrank fairness. Raising that weight from 5 to 30 cut uncertified hours by two thirds and widened the equity spread from about 0.6 to 1.1. It also means nurses without the certification are scheduled for a smaller share of their contract (about 0.55 against 0.71 overall). That is a training gap showing up in the schedule, and the weight is editable.
-- Below roughly 0.9x capacity nothing schedules its way out: the engine covers more hours than the simple fill, but only with heavy overtime (about 45 hours a week across the unit) and by crossing the 60-hour cap, which it reports each time. The six-days-in-a-row limit is never crossed, so a few hours stay uncovered instead.
-- Against 40 randomized restarts per scenario the engine's plan was within 2% of the best found in 29 of 30 scenarios, and identical in 18. The exception was a five-nurse roster at 0.44x capacity, 8% off.
-- Call-offs are simulated at about one a week, each handed to the top-ranked replacement. In staffed units every one was covered and 7% of them cost overtime. In understaffed units 27 of 180 had nobody eligible and the shift went uncovered, which is why five units that were fully covered as planned did not stay that way.
-- When hours stay uncovered, auto-fill now lists each gap with the rule that blocked each nurse (time off, rest, days in a row, shift lock, weekly cap), and the shift board flags a roster that cannot cover the requirement on contracted hours before anyone runs it.
-- The low share of contract given to nurses without the crisis certification is structural, not a tuning problem. Where the requirement is one nurse at a time around the clock they got 0.12 of their contract (0.46 overall); with two on days it was 0.60 against 0.72; with two on both it was 0.83 against 0.84. A single-coverage hour needs a certified nurse, so the remedy is certification or double coverage, and the board says so.
+- Every unhonored shift request had a concrete cause: the same nurse had approved time off that day, more nurses asked for a slot than it had places, or it broke the rest rule. The app warns when a request clashes with approved time off.
+- Below roughly 0.9x capacity nothing schedules its way out: the engine covers more hours than the simple fill, but only with heavy overtime (about 41 hours a week across the unit) and by crossing the 60-hour cap, which it reports each time. The six-days-in-a-row limit is never crossed, so a few hours stay uncovered instead.
+- In understaffed units 14 of 187 call-offs had nobody eligible and the shift went uncovered, which is why eight units that were fully covered as planned did not stay that way.
+- When hours stay uncovered, auto-fill lists each gap with the rule that blocked each nurse (time off, rest, days in a row, shift lock, weekly cap), and the shift board flags a roster that cannot cover the requirement on contracted hours before anyone runs it.
+- Against 40 randomized restarts per scenario (`npm run gap`) the engine's plan was within 2% of the best found in 26 of 30 scenarios and identical in 17. The worst was 5% off.
 - Not simulated: census-driven requirement changes, shift lengths other than 8 and 12 hours, or real preference data. The weights are defaults chosen from these runs, not validated with staff.
+- Not modeled at all in this build: credentials or certifications. Every RN, MHRN and manager is treated as interchangeable for coverage.
 
 ## Equity score
 

@@ -115,8 +115,6 @@
   .pill.rn{ background:var(--accent-soft); color:var(--accent); }
   .pill.aide{ background:var(--border-soft); color:var(--ink-soft); }
   .pill.pt{ background:var(--day-soft); color:var(--day-ink); }
-  .pill.cert{ background:var(--ok-soft); color:var(--ok); }
-  .pill.nocert{ background:var(--border-soft); color:var(--ink-soft); }
   .pill.pending{ background:var(--day-soft); color:var(--day-ink); }
   .pill.approved{ background:var(--ok-soft); color:var(--ok); }
   .pill.denied{ background:var(--alert-soft); color:var(--alert); }
@@ -385,13 +383,13 @@ let state = {
   syncedWeeks: [], // week-start ISO dates already folded into equity YTD, guards against double-counting
   // Fictional labels only. No real staff roster is shipped with the public demo.
   nurses: [
-    ["Demo Manager 01","Manager",1,true,"day",[7]], ["Demo Nurse 01","RN",1,true,"any",[7]], ["Demo Nurse 02","RN",1,true,"any",[7]],
-    ["Demo Nurse 03","RN",0.5,true,"any",[7]], ["Demo Nurse 04","MHRN",1,false,"any",[7]], ["Demo Nurse 05","RN",1,true,"night",[19]],
-    ["Demo Nurse 06","RN",1,true,"any",[19]], ["Demo Nurse 07","RN",0.9,true,"any",[19]], ["Demo Nurse 08","RN",0.6,true,"any",[7,19]],
-    ["Demo Nurse 09","RN",1,true,"any",[19]],
-    ["Demo Aide 01","Aide",1,false,"any",[7]], ["Demo Aide 02","Aide",1,false,"any",[19]], ["Demo Aide 03","Aide",1,false,"any",[7]],
-    ["Demo Aide 04","Aide",1,false,"any",[19]], ["Demo Aide 05","Aide",0.8,false,"any",[7]],
-  ].map(([name,role,fte,cert,shiftType,prefs],i)=>({id:"demo"+(i+1),name,role,fte,cert,shiftType,prefs,carryIn:0,calloffs:0})),
+    ["Demo Manager 01","Manager",1,"day",[7]], ["Demo Nurse 01","RN",1,"any",[7]], ["Demo Nurse 02","RN",1,"any",[7]],
+    ["Demo Nurse 03","RN",0.5,"any",[7]], ["Demo Nurse 04","MHRN",1,"any",[7]], ["Demo Nurse 05","RN",1,"night",[19]],
+    ["Demo Nurse 06","RN",1,"any",[19]], ["Demo Nurse 07","RN",0.9,"any",[19]], ["Demo Nurse 08","RN",0.6,"any",[7,19]],
+    ["Demo Nurse 09","RN",1,"any",[19]],
+    ["Demo Aide 01","Aide",1,"any",[7]], ["Demo Aide 02","Aide",1,"any",[19]], ["Demo Aide 03","Aide",1,"any",[7]],
+    ["Demo Aide 04","Aide",1,"any",[19]], ["Demo Aide 05","Aide",0.8,"any",[7]],
+  ].map(([name,role,fte,shiftType,prefs],i)=>({id:"demo"+(i+1),name,role,fte,shiftType,prefs,carryIn:0,calloffs:0})),
   assignments: [],
   requests: [],
 };
@@ -861,8 +859,7 @@ function laneHTML(n){
 function boardRow(n){
   const hrs = weeklyHoursFor(n.id), target = targetHours(n), ot = hrs>state.otThreshold;
   const lock = nurseShiftType(n);
-  const tags = [n.role, n.fte<1 ? `${n.fte} FTE` : null, lock==="day" ? "days only" : lock==="night" ? "nights only" : null,
-    isNurseClass(n) && !n.cert ? "not certified" : null].filter(Boolean).join(", ");
+  const tags = [n.role, n.fte<1 ? `${n.fte} FTE` : null, lock==="day" ? "days only" : lock==="night" ? "nights only" : null].filter(Boolean).join(", ");
   return `<div class="b-row">
     <div class="b-name"><strong>${esc(n.name)}</strong><small>${esc(tags)}</small></div>
     ${laneHTML(n)}
@@ -896,7 +893,6 @@ function whyLines(a){
   if(w.pref==="standing") out.push("Matches a stated start-time preference.");
   if(w.pref==="pattern") out.push("Matches the start time they have been working, though not a stated preference.");
   if(w.pref==="mismatch") out.push("Misses their stated start preference; load and equity outweighed it.");
-  if(w.soleCert) out.push("The only crisis-certified nurse on during this window.");
   if(w.overCap) out.push("Crosses the weekly hour cap because nobody else was free. Review this one.");
   out.push(w.alternatives ? `${w.alternatives} other nurse${w.alternatives===1?"":"s"} could have taken it without breaking a hard rule.` : "Nobody else could take it without breaking a hard rule.");
   return out;
@@ -927,9 +923,6 @@ function staffingChecks(){
   if(d.contracted < d.need) out.push(["bad", `The requirement needs ${h(d.need)} nurse hours a week and the roster is contracted for ${h(d.contracted)}, about ${((d.need-d.contracted)/d.hoursPerFTE).toFixed(1)} FTE short. Auto-fill will lean on overtime and may still leave hours open.`]);
   if(d.nightCapable < d.nightNeed) out.push(["warn", `Nights need ${h(d.nightNeed)} hours a week, but the nurses who can work nights are contracted for ${h(d.nightCapable)} in total.`]);
   if(d.dayCapable < d.dayNeed) out.push(["warn", `Days need ${h(d.dayNeed)} hours a week, but the nurses who can work days are contracted for ${h(d.dayCapable)} in total.`]);
-  if(d.uncertified && d.certified < d.singleCoverageHours) out.push(["warn", `${h(d.singleCoverageHours)} hours a week have one nurse on alone, and that nurse should be crisis-certified. Certified nurses are contracted for ${h(d.certified)}, so some of those hours will go without.`]);
-  else if(d.uncertified && d.certifiedNightCapable < d.singleNightHours) out.push(["warn", `Nights have one nurse on alone for ${h(d.singleNightHours)} hours a week, but certified nurses who can work nights are contracted for only ${h(d.certifiedNightCapable)}.`]);
-  if(d.uncertified && d.singleCoverageHours===168) out.push(["warn", `Every hour is single coverage, so the ${d.uncertified} nurse${d.uncertified===1?"":"s"} without crisis certification can only be scheduled by leaving the unit without a certified nurse. Auto-fill will give them very few hours.`]);
   return out;
 }
 function daysInRow(nurseId, date, excludeId){
@@ -1009,7 +1002,7 @@ function coverageTab(){
         <ul>
           <li>It only adds nurse shifts where the unit is short. It never moves or removes a shift you placed, and it never schedules aides.</li>
           <li>Seven rules are never bent: approved time off, ${state.rules.limits.minRestHours} hours of rest between shifts, no overlapping shifts, a nurse's days-only or nights-only setting, one manager on at a time, no more than ${state.rules.limits.maxStreakDays} days in a row, and a ${state.rules.limits.weeklyCapHours}-hour weekly cap. Only the cap gives way, and only when nobody else can cover; the summary says so. If the other rules leave an hour uncovered, it stays uncovered and is reported.</li>
-          <li>Among nurses who pass those rules, each gap goes to whoever raises a single cost the least. The cost adds up how unevenly hours are spread relative to FTE, hours past target and into overtime, how far apart equity scores would end up, missed start preferences, more than ${state.rules.limits.maxConsecutiveDays} days in a row, quick day-to-night turnarounds, and hours with nobody certified on.</li>
+          <li>Among nurses who pass those rules, each gap goes to whoever raises a single cost the least. The cost adds up how unevenly hours are spread relative to FTE, hours past target and into overtime, how far apart equity scores would end up, missed start preferences, more than ${state.rules.limits.maxConsecutiveDays} days in a row, and quick day-to-night turnarounds.</li>
           <li>Approved shift requests are placed before anything else and stay put.</li>
           <li>Holiday, weekend and night shifts are placed next, while everyone's week is still open, so the hardest shifts go to the nurses who have carried the least.</li>
           <li>It builds several drafts this way, in different orders, then keeps trying to hand a shift to someone else, or swap two, wherever that lowers the cost, and keeps the best plan. Click any shift it placed to read why that nurse got it.</li>
@@ -1593,7 +1586,7 @@ function buildChatContext(){
     weekStart: state.weekStart, weekLabel: weekLabel(),
     requirement: state.requirement, otThreshold: state.otThreshold, ratioTarget: state.ratioTarget,
     holidays: state.holidays,
-    nurses: state.nurses.map(n=>({ name:n.name, role:n.role, fte:n.fte, cert:n.cert, shiftType:nurseShiftType(n), preferredStarts:nursePrefs(n).map(fmtHour), hoursThisWeek:weeklyHoursFor(n.id) })),
+    nurses: state.nurses.map(n=>({ name:n.name, role:n.role, fte:n.fte, shiftType:nurseShiftType(n), preferredStarts:nursePrefs(n).map(fmtHour), hoursThisWeek:weeklyHoursFor(n.id) })),
     thisWeekShifts: DAYS.flatMap(d=>state.assignments.filter(a=>a.date===d).map(a=>({ nurse:nurse(a.nurseId)?.name||"?", date:d, start:fmtHour(a.start), end:fmtHour((a.start+a.duration)%24), hours:a.duration }))),
     pendingRequests: state.requests.filter(r=>r.status==="pending").map(r=>({ nurse:nurse(r.nurseId)?.name||"?", date:r.date, type:r.type })),
     approvedTimeOffThisWeek: state.requests.filter(r=>r.status==="approved" && (r.type==="PTO"||r.type==="Off") && DAYS.includes(r.date)).map(r=>({ nurse:nurse(r.nurseId)?.name||"?", date:r.date, type:r.type })),
@@ -1744,7 +1737,7 @@ function chatPanelBodyHTML(){
     return `<div class="chat-msg chat-assistant"><div class="chat-bubble">${esc(m.text)}</div>${actionsHTML}</div>`;
   }).join("") || `<p class="desc" style="padding:14px 4px">Ask about the schedule ("who's working Saturday night"), or describe a change ("give Demo Nurse 06 Friday off", "Demo Nurse 07 needs Oct 10–24 off"). Nothing changes until you review and apply it.</p>`;
   return `
-    <p class="desc" style="margin:0 0 8px">Talk to it like a coworker: ask questions, or describe what you want different. It proposes changes for you to review, nothing touches the real schedule until you hit Apply. It can add or remove shifts, mark someone off for a date range, update FTE, or correct a census number, for anything else (adding a nurse, changing role/cert) use the Roster tab directly.</p>
+    <p class="desc" style="margin:0 0 8px">Talk to it like a coworker: ask questions, or describe what you want different. It proposes changes for you to review, nothing touches the real schedule until you hit Apply. It can add or remove shifts, mark someone off for a date range, update FTE, or correct a census number, for anything else (adding a nurse, changing role) use the Roster tab directly.</p>
     <div id="chatLogBox" style="max-height:340px;overflow-y:auto;border:1px solid var(--border);border-radius:10px;padding:10px;background:var(--panel-soft,transparent)">${bubbles}</div>
     <div class="row" style="margin-top:10px;align-items:flex-start">
       <textarea id="chatInput" rows="2" style="flex:1;resize:vertical" placeholder="e.g. Demo Nurse 07 needs Oct 10 through Oct 24 off" onkeydown="chatKeydown(event)" ${chatBusy?'disabled':''}></textarea>
@@ -1948,7 +1941,6 @@ function rosterTab(){
       <td><input type="text" value="${n.name}" style="width:170px" aria-label="Name" onchange="updateNurse('${n.id}','name',this.value)"></td>
       <td><select onchange="updateNurse('${n.id}','role',this.value)">${["RN","MHRN","Manager","Aide","Other"].map(r=>`<option ${n.role===r?'selected':''}>${r}</option>`).join("")}</select></td>
       <td><input type="number" step="0.1" min="0" max="1" value="${n.fte}" style="width:60px" onchange="updateNurse('${n.id}','fte',Number(this.value))"></td>
-      <td><input type="checkbox" ${n.cert?'checked':''} onchange="updateNurse('${n.id}','cert',this.checked)"></td>
       <td><select onchange="updateNurse('${n.id}','shiftType',this.value)" title="Hard lock, excludes this nurse from the other band entirely in auto-fill">
         <option value="any" ${nurseShiftType(n)==='any'?'selected':''}>Either</option>
         <option value="day" ${nurseShiftType(n)==='day'?'selected':''}>Days only</option>
@@ -1965,7 +1957,7 @@ function rosterTab(){
       <h2>Roster</h2>
       <p class="desc">Days-only and nights-only are hard rules: auto-fill never offers that person the other half of the day. Preferred starts are soft, weighed against fairness. Neither stops you placing a shift by hand. FTE sets each person's weekly hour target and their fair share of hard shifts.</p>
       <div style="overflow-x:auto;">
-      <table><thead><tr><th>Name</th><th>Role</th><th>FTE</th><th>Crisis certified</th><th>Days or nights</th><th>Preferred starts</th><th class="num">Hours this week</th><th></th></tr></thead>
+      <table><thead><tr><th>Name</th><th>Role</th><th>FTE</th><th>Days or nights</th><th>Preferred starts</th><th class="num">Hours this week</th><th></th></tr></thead>
       <tbody>${rows}</tbody></table>
       </div>
       <div class="row" style="margin-top:12px;"><button class="btn secondary" onclick="addNurse()">Add a staff member</button></div>
@@ -1988,7 +1980,7 @@ function confirmRemoveNo(){ confirmingRemoveId=null; render(); }
 function addNurse(){
   snapshot();
   const id="n"+Math.random().toString(36).slice(2);
-  state.nurses.push({id,name:"New nurse",role:"RN",fte:1.0,cert:false,shiftType:"any",prefs:[7],carryIn:0,calloffs:0});
+  state.nurses.push({id,name:"New nurse",role:"RN",fte:1.0,shiftType:"any",prefs:[7],carryIn:0,calloffs:0});
   render();
 }
 
@@ -2170,7 +2162,6 @@ const RULE_FIELDS = {
     ["overtime","Overtime","Per 12 hours over the overtime threshold"],
     ["fatigue","Long stretches","Per day beyond the consecutive-day limit"],
     ["flip","Quick turnaround","Day to night, or back, inside 24 hours"],
-    ["cert","Certified coverage","Per 12 hours with nobody certified on. High on purpose: it outranks fairness"],
   ],
   limits: [
     ["minRestHours","Rest between shifts, hours","Hard rule"],
@@ -2286,16 +2277,14 @@ function runCallout(){
       <td class="num">${i+1}</td>
       <td><strong style="font-weight:600">${esc(n.name)}</strong></td>
       <td class="num">${c.hoursAfter}h${c.overtime?` <span class="pill denied">${c.overtime}h overtime</span>`:""}${c.overCap?` <span class="pill denied">over cap</span>`:""}</td>
-      ${scored ? `<td>${c.cert?'<span class="pill cert">certified</span>':'<span class="pill nocert">not certified</span>'}</td>
-      <td class="num">${c.equityDelta>=0?"+":"−"}${Math.abs(c.equityDelta).toFixed(2)}</td>` : ""}
+      ${scored ? `<td class="num">${c.equityDelta>=0?"+":"−"}${Math.abs(c.equityDelta).toFixed(2)}</td>` : ""}
       <td>${prefText[c.pref]}</td>
       <td><button class="btn secondary" style="padding:4px 10px" onclick="assignReplacement('${a.id}','${n.id}')">Assign</button></td>
     </tr>`;
   }).join("");
   const blocked = out.blocked.map(b=>`${esc(nurse(b.nurseId).name)} (${b.reason})`).join(", ");
   results.innerHTML = `
-    ${calledOff.cert && scored ? `<div class="flag warn block">${esc(calledOff.name)} is crisis-certified. If nobody else on that shift is, favor a certified replacement.</div>` : ""}
-    ${rows ? `<div style="overflow-x:auto"><table><thead><tr><th class="num">Rank</th><th>Replacement</th><th class="num">Hours that week if assigned</th>${scored?`<th>Crisis certification</th><th class="num">Equity against average</th>`:""}<th>Start preference</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>`
+    ${rows ? `<div style="overflow-x:auto"><table><thead><tr><th class="num">Rank</th><th>Replacement</th><th class="num">Hours that week if assigned</th>${scored?`<th class="num">Equity against average</th>`:""}<th>Start preference</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>`
            : `<p class="empty">Nobody in the same role can take this shift without breaking a hard rule.</p>`}
     ${scored && out.burden>0 ? `<p class="foot-note">This shift carries ${out.burden.toFixed(2)} burden points, so nurses below the unit average rank higher, all else equal.</p>` : ""}
     ${blocked ? `<p class="foot-note">Not offered: ${blocked}.</p>` : ""}`;
