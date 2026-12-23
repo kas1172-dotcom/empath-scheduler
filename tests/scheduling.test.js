@@ -143,6 +143,21 @@ test('the weekly cap is only crossed when nobody else can cover, and it is repor
   assert.ok(r.added.filter(a => a.why.overCap).length === r.capOverrides);
 });
 
+test('nobody is scheduled more than six days in a row, even when that leaves hours uncovered', () => {
+  const nurses = [rn(1, { prefs: [7, 19] }), rn(2, { prefs: [7, 19] })];
+  let all = [];
+  for (let w = 0; w < 3; w++) {
+    const weekStart = S.addDays(WEEK, w * 7);
+    all = all.concat(S.autoFill({ nurses, assignments: all, requests: [], holidays, requirement: { day: 1, night: 1, floor: 1 }, weekStart, idPrefix: 'w' + w + '-' }).added);
+  }
+  for (const n of nurses) {
+    const days = [...new Set(all.filter(a => a.nurseId === n.id).map(a => Date.parse(a.date + 'T00:00:00Z') / 86400000))].sort((x, y) => x - y);
+    let run = 0, longest = 0, prev = null;
+    for (const d of days) { run = prev !== null && d === prev + 1 ? run + 1 : 1; prev = d; longest = Math.max(longest, run); }
+    assert.ok(longest <= 6, 'longest run was ' + longest);
+  }
+});
+
 test('call-off replacements stay within role, explain exclusions, and rank by the same objective', () => {
   const nurses = roster();
   const filled = S.autoFill({ nurses, assignments: [], requests: [], holidays, requirement, weekStart: WEEK }).added;

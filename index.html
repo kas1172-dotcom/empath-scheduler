@@ -918,7 +918,7 @@ function coverageTab(){
       <div class="tile"><b>±${ledger.sd.toFixed(2)}</b><span>Equity spread across nurses</span></div>
     </div>
     <div class="actions">
-      <button class="btn" onclick="runAutoFill()">Auto-fill gaps</button>
+      <button class="btn" onclick="runAutoFill()" ${autoFillBusy?'disabled':''}>Auto-fill gaps</button>
       ${confirmingClear
         ? `<span class="flag bad" style="margin:0">Remove every nurse shift this week?</span><button class="btn danger" onclick="confirmClearYes()">Clear week</button><button class="btn secondary" onclick="confirmClearNo()">Keep shifts</button>`
         : `<button class="btn secondary" onclick="clearWeek()">Clear week</button>`}
@@ -962,11 +962,11 @@ function coverageTab(){
         <summary>How auto-fill decides</summary>
         <ul>
           <li>It only adds nurse shifts where the unit is short. It never moves or removes a shift you placed, and it never schedules aides.</li>
-          <li>Six rules are never bent: approved time off, ${state.rules.limits.minRestHours} hours of rest between shifts, no overlapping shifts, a nurse's days-only or nights-only setting, one manager on at a time, and a ${state.rules.limits.weeklyCapHours}-hour weekly cap. The cap alone gives way when nobody else can cover, and the summary says so.</li>
+          <li>Seven rules are never bent: approved time off, ${state.rules.limits.minRestHours} hours of rest between shifts, no overlapping shifts, a nurse's days-only or nights-only setting, one manager on at a time, no more than ${state.rules.limits.maxStreakDays} days in a row, and a ${state.rules.limits.weeklyCapHours}-hour weekly cap. Only the cap gives way, and only when nobody else can cover; the summary says so. If the other rules leave an hour uncovered, it stays uncovered and is reported.</li>
           <li>Among nurses who pass those rules, each gap goes to whoever raises a single cost the least. The cost adds up how unevenly hours are spread relative to FTE, hours past target and into overtime, how far apart equity scores would end up, missed start preferences, more than ${state.rules.limits.maxConsecutiveDays} days in a row, quick day-to-night turnarounds, and hours with nobody certified on.</li>
           <li>Approved shift requests are placed before anything else and stay put.</li>
           <li>Holiday, weekend and night shifts are placed next, while everyone's week is still open, so the hardest shifts go to the nurses who have carried the least.</li>
-          <li>Afterward it keeps trying to hand a shift to someone else, or swap two, and keeps any change that lowers the cost. Click any shift it placed to read why that nurse got it.</li>
+          <li>It builds several drafts this way, in different orders, then keeps trying to hand a shift to someone else, or swap two, wherever that lowers the cost, and keeps the best plan. Click any shift it placed to read why that nurse got it.</li>
           <li>The weights behind all of this are on the Equity and rules page.</li>
         </ul>
       </details>
@@ -1129,7 +1129,14 @@ function exportShiftsFile(){
 function shortHoursInWeek(){
   return weekCoverage(isNurseClass).cov.filter((c,t)=>c<requiredForHour(t%24)).length;
 }
+let autoFillBusy = false;
 function runAutoFill(){
+  // The search can take a few hundred milliseconds on a large roster: paint a busy state first.
+  if(autoFillBusy) return;
+  autoFillBusy = true; autoFillNote = "Working out the fairest way to close the gaps…"; autoFillTone = "warn"; render();
+  setTimeout(()=>{ try { applyAutoFill(); } finally { autoFillBusy = false; render(); } }, 30);
+}
+function applyAutoFill(){
   snapshot();
   const r = EmPATHScheduling.autoFill({...engineInput(), idPrefix:"af"+Date.now().toString(36)+"-"});
   state.assignments.push(...r.added);
@@ -2046,6 +2053,9 @@ function setReqStatus(id,status){
   if(!n){ flashMessage = "That nurse is no longer on the roster."; render(); return; }
   snapshot();
   r.status = status;
+  // An approved wanted shift and approved time off on the same day cannot both hold.
+  const clash = status==="approved" && state.requests.find(o=>o!==r && o.nurseId===r.nurseId && o.date===r.date && o.status==="approved" && ((r.type==="Desired shift")!==(o.type==="Desired shift")));
+  const clashNote = clash ? ` Check this: ${esc(n.name)} also has an approved ${esc(reqLabel(clash).toLowerCase())} that day, and time off wins, so the wanted shift will not be placed.` : "";
   const removeShifts = ()=>{
     const before = state.assignments.length;
     state.assignments = state.assignments.filter(a=>!(a.nurseId===n.id && a.date===r.date));
@@ -2073,6 +2083,7 @@ function setReqStatus(id,status){
     if(status==="denied"){ flashMessage = `${safeName}'s desired shift on ${fmtDayLong(r.date)} denied. This raises their equity score.`; }
     else{ flashMessage = `${safeName}'s wanted shift (${esc(reqLabel(r))}) on ${fmtDayLong(r.date)} approved. Auto-fill will place it first the next time it runs for that week, or you can add it by hand.`; }
   }
+  flashMessage += clashNote;
   render();
 }
 function addRequest(){
@@ -2107,12 +2118,13 @@ const RULE_FIELDS = {
     ["overtime","Overtime","Per 12 hours over the overtime threshold"],
     ["fatigue","Long stretches","Per day beyond the consecutive-day limit"],
     ["flip","Quick turnaround","Day to night, or back, inside 24 hours"],
-    ["cert","Certified coverage","Per 12 hours with nobody certified on"],
+    ["cert","Certified coverage","Per 12 hours with nobody certified on. High on purpose: it outranks fairness"],
   ],
   limits: [
     ["minRestHours","Rest between shifts, hours","Hard rule"],
     ["weeklyCapHours","Weekly hour cap","Hard rule, crossed only when no one else can cover"],
     ["maxConsecutiveDays","Days in a row before fatigue cost","Soft limit"],
+    ["maxStreakDays","Most days in a row","Hard rule, never relaxed, even if hours go uncovered"],
     ["hoursPerFTE","Weekly hours for 1.0 FTE","Sets each nurse's target"],
   ],
 };

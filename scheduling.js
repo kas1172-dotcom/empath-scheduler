@@ -17,7 +17,8 @@
      preference  shifts that miss a stated start preference (approved shift requests are placed first)
      fatigue     consecutive days past the limit, and quick day/night turnarounds
      cert        hours staffed with nobody crisis-certified on
-   Hard rules (time off, rest, overlap, shift-type lock, one manager at a time, weekly cap) are never
+   Hard rules (time off, rest, overlap, shift-type lock, one manager at a time, days in a row, weekly
+   cap) are never
    traded against the objective: a candidate who breaks one is not considered at all. */
 (function (root, factory) {
   const api = factory();
@@ -49,14 +50,15 @@
       halfLifeWeeks: 8,  // an event this old counts half; 0 turns decay off
       windowWeeks: 26    // events older than this are dropped entirely
     },
-    limits: { minRestHours: 10, weeklyCapHours: 60, maxConsecutiveDays: 3, hoursPerFTE: 36, overtimeHours: 40 },
-    weights: { load: 10, overTarget: 4, overtime: 10, equity: 1, preference: 3, desired: 6, fatigue: 3, flip: 1.5, cert: 5 },
+    limits: { minRestHours: 10, weeklyCapHours: 60, maxConsecutiveDays: 3, maxStreakDays: 6, hoursPerFTE: 36, overtimeHours: 40 },
+    weights: { load: 10, overTarget: 4, overtime: 10, equity: 1, preference: 3, desired: 6, fatigue: 3, flip: 1.5, cert: 30 },
+    search: { restarts: 6, polish: 3 },
     shiftLengths: [8, 12]
   };
   function mergeRules(custom) {
     const out = JSON.parse(JSON.stringify(DEFAULT_RULES));
     if (!custom) return out;
-    for (const group of ['equity', 'limits', 'weights']) {
+    for (const group of ['equity', 'limits', 'weights', 'search']) {
       for (const key of Object.keys(out[group])) {
         const v = custom[group] && custom[group][key];
         if (Number.isFinite(v)) out[group][key] = v;
@@ -247,9 +249,11 @@
     if (ctx.timeOff.has(n.id + '|' + s.d)) return 'timeoff';
     const minRest = ctx.rules.limits.minRestHours;
     let hours = 0;
+    const days = new Set([s.d]);
     for (const o of ctx.shifts) {
       if (exclude && exclude.has(o.id)) continue;
       if (o.nurseId === n.id) {
+        days.add(o.d);
         if (s.s < o.e && o.s < s.e) return 'overlap';
         const gap = s.s >= o.e ? s.s - o.e : o.s - s.e;
         if (gap < minRest) return 'rest';
@@ -259,47 +263,64 @@
         if (other && other.role === 'Manager') return 'manager';
       }
     }
+    // Days worked in a row, counting this one. Never relaxed, even when the unit would otherwise be short.
+    let streak = 1;
+    for (let d = s.d - 1; days.has(d); d--) streak++;
+    for (let d = s.d + 1; days.has(d); d++) streak++;
+    if (streak > ctx.rules.limits.maxStreakDays) return 'streak';
     if (!(opts && opts.ignoreCap) && inWeek(ctx, s.d) && hours + s.dur > ctx.rules.limits.weeklyCapHours) return 'cap';
     return null;
   }
 
   /* ---------- the objective ---------- */
-  function objective(ctx) {
+  // The per-nurse part of the objective depends only on that nurse's own shifts, so it is cached
+  // against the list of shift ids they hold. A trial move changes one or two nurses; everyone else
+  // is read back from the cache, which is what makes the search affordable.
+  function nurseCost(ctx, n, list) {
     const { rules, w0 } = ctx, w = rules.weights, L = rules.limits;
+    list.sort((x, y) => x.s - y.s);
+    const fte = fteOf(n), target = fte * L.hoursPerFTE;
+    let cost = 0, H = 0, burden = 0;
+    const worked = new Set();
+    for (let i = 0; i < list.length; i++) {
+      const s = list[i];
+      worked.add(s.d);
+      if (inWeek(ctx, s.d)) {
+        H += s.dur;
+        cost += prefCost(ctx, n, s);
+        if (ctx.pool === 'nurse') burden += burdenOf(ctx, s).total;
+      }
+      const prev = list[i - 1];
+      if (prev && s.s - prev.e < 24 && bandOfStart(prev.start) !== bandOfStart(s.start) && (inWeek(ctx, s.d) || inWeek(ctx, prev.d))) cost += w.flip;
+    }
+    cost += w.load * fte * Math.pow(H / target + 0.5 * (ctx.priorDev.get(n.id) || 0), 2);
+    cost += w.overTarget * Math.max(0, H - target) / 12;
+    cost += w.overtime * Math.max(0, H - L.overtimeHours) / 12;
+    cost += 50 * Math.max(0, H - L.weeklyCapHours) / 12;
+    // Runs of consecutive worked days that reach into this week.
+    let run = 0, touches = false;
+    for (let d = w0 - 8; d <= w0 + 9; d++) {
+      if (worked.has(d)) { run++; if (inWeek(ctx, d)) touches = true; }
+      else { if (touches && run > L.maxConsecutiveDays) cost += w.fatigue * (run - L.maxConsecutiveDays); run = 0; touches = false; }
+    }
+    const base = ctx.ledger.byId[n.id];
+    return { cost, score: (base ? base.score : 0) + burden / fte };
+  }
+  function objective(ctx) {
+    const { rules, w0 } = ctx, w = rules.weights;
+    if (!ctx.cache) ctx.cache = new Map();
     const mine = new Map(ctx.staff.map(n => [n.id, []]));
     for (const s of ctx.shifts) { const list = mine.get(s.nurseId); if (list) list.push(s); }
     let total = 0;
     const scores = [];
     for (const n of ctx.staff) {
-      const list = mine.get(n.id).slice().sort((a, b) => a.s - b.s);
-      const fte = fteOf(n), target = fte * L.hoursPerFTE;
-      let H = 0, burden = 0;
-      const worked = new Set();
-      for (let i = 0; i < list.length; i++) {
-        const s = list[i];
-        worked.add(s.d);
-        if (inWeek(ctx, s.d)) {
-          H += s.dur;
-          total += prefCost(ctx, n, s);
-          if (ctx.pool === 'nurse') burden += burdenOf(ctx, s).total;
-        }
-        const prev = list[i - 1];
-        if (prev && s.s - prev.e < 24 && bandOfStart(prev.start) !== bandOfStart(s.start) && (inWeek(ctx, s.d) || inWeek(ctx, prev.d))) total += w.flip;
-      }
-      total += w.load * fte * Math.pow(H / target + 0.5 * (ctx.priorDev.get(n.id) || 0), 2);
-      total += w.overTarget * Math.max(0, H - target) / 12;
-      total += w.overtime * Math.max(0, H - L.overtimeHours) / 12;
-      total += 50 * Math.max(0, H - L.weeklyCapHours) / 12;
-      // Runs of consecutive worked days that reach into this week.
-      let run = 0, touches = false;
-      for (let d = w0 - 8; d <= w0 + 8; d++) {
-        if (worked.has(d)) { run++; if (inWeek(ctx, d)) touches = true; }
-        else { if (touches && run > L.maxConsecutiveDays) total += w.fatigue * (run - L.maxConsecutiveDays); run = 0; touches = false; }
-      }
-      if (ctx.pool === 'nurse') {
-        const base = ctx.ledger.byId[n.id];
-        scores.push((base ? base.score : 0) + burden / fte);
-      }
+      const list = mine.get(n.id);
+      let sig = '';
+      for (const s of list) sig += s.id + ',';
+      let hit = ctx.cache.get(n.id);
+      if (!hit || hit.sig !== sig) { hit = nurseCost(ctx, n, list); hit.sig = sig; ctx.cache.set(n.id, hit); }
+      total += hit.cost;
+      if (ctx.pool === 'nurse') scores.push(hit.score);
     }
     if (scores.length) {
       const mean = scores.reduce((a, b) => a + b, 0) / scores.length;
@@ -338,18 +359,37 @@
   function shortHours(input) { return countShort(makeContext(input, 'nurse')); }
 
   /* ---------- auto-fill ---------- */
-  // Two orderings are tried and the better plan kept. Hardest-first gives the fairest split when
-  // staffing is comfortable; chronological packs shifts back to back and so covers more hours when
-  // the roster is thin and rest rules bite. Fewer short hours always wins, then the lower objective.
-  function autoFill(input) {
-    const hard = fillOnce(input, true);
-    if (hard.shortAfter === 0 && hard.capOverrides === 0) return hard;
-    const chrono = fillOnce(input, false);
-    const better = (a, b) => a.shortAfter !== b.shortAfter ? a.shortAfter < b.shortAfter
-      : a.capOverrides !== b.capOverrides ? a.capOverrides < b.capOverrides : a.objective <= b.objective;
-    return better(hard, chrono) ? hard : chrono;
+  // Several plans are built and the best kept: hardest-first (fairest when staffing is comfortable),
+  // chronological (packs shifts back to back, so it covers more when the roster is thin), and a few
+  // seeded randomized restarts, which escape the local optimum a single greedy pass settles into.
+  // Fewer short hours always wins, then fewer cap overrides, then the lower objective. The random
+  // stream is seeded from the week, so the same inputs always give the same plan.
+  function seeded(text) {
+    let a = 2166136261;
+    for (let i = 0; i < text.length; i++) a = Math.imul(a ^ text.charCodeAt(i), 16777619);
+    return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
   }
-  function fillOnce(input, hardestFirst) {
+  function autoFill(input) {
+    const better = (a, b) => a.shortAfter !== b.shortAfter ? a.shortAfter < b.shortAfter
+      : a.capOverrides !== b.capOverrides ? a.capOverrides < b.capOverrides : a.objective < b.objective - 1e-9;
+    // Small rosters are the hardest to cover and the cheapest to search, so they get more restarts.
+    const pool = (input.nurses || []).filter(n => classOf(n) === 'nurse').length || 1;
+    const search = mergeRules(input.rules).search;
+    const restarts = Number.isFinite(input.restarts) ? input.restarts : Math.max(search.restarts, Math.min(4 * search.restarts, Math.round(16 * search.restarts / pool)));
+    const rand = seeded(input.weekStart + '|' + (input.nurses || []).length);
+    const drafts = [fillOnce(input, true), fillOnce(input, false)];
+    for (let k = 0; k < restarts; k++) drafts.push(fillOnce(input, false, rand));
+    // Building a draft is cheap; polishing one with the local search is not. Only the most
+    // promising drafts are polished.
+    const rank = (a, b) => a.short - b.short || a.capOverrides - b.capOverrides || a.objective - b.objective;
+    let best = null;
+    for (const draft of drafts.sort(rank).slice(0, search.polish)) {
+      const plan = draft.finish();
+      if (!best || better(plan, best)) best = plan;
+    }
+    return best;
+  }
+  function fillOnce(input, hardestFirst, rand) {
     const ctx = makeContext(input, 'nurse');
     const { w0, rules } = ctx, eq = rules.equity;
     const prefix = input.idPrefix || 'auto-' + input.weekStart + '-';
@@ -379,7 +419,8 @@
         bands.push({ cells, weight, order: bands.length });
       }
     }
-    if (hardestFirst) bands.sort((a, b) => b.weight - a.weight || a.order - b.order);
+    if (rand) { for (let i = bands.length - 1; i > 0; i--) { const j = Math.floor(rand() * (i + 1)); [bands[i], bands[j]] = [bands[j], bands[i]]; } }
+    else if (hardestFirst) bands.sort((a, b) => b.weight - a.weight || a.order - b.order);
 
     const added = [];
     let capOverrides = 0, seq = 0;
@@ -425,12 +466,16 @@
         if (!eligible.length) break; // nobody can take this gap; the summary reports the hours left short
         let best = null, bestCost = Infinity;
         ctx.shifts.push(cand);
+        const ranked = [];
         for (const n of eligible) {
           cand.nurseId = n.id;
           const cost = objective(ctx);
           const tie = ctx.ledger.byId[n.id] ? ctx.ledger.byId[n.id].score : 0;
+          ranked.push({ n, tie, cost });
           if (cost < bestCost - 1e-9 || (Math.abs(cost - bestCost) <= 1e-9 && best && tie < best.tie)) { best = { n, tie }; bestCost = cost; }
         }
+        // A randomized restart takes one of the few cheapest candidates instead of always the cheapest.
+        if (rand) { ranked.sort((x, y) => x.cost - y.cost); best = ranked[Math.floor(rand() * Math.min(input.grasp || 3, ranked.length))]; }
         cand.nurseId = best.n.id;
         cand.overCap = overCap;
         if (overCap) capOverrides++;
@@ -439,6 +484,7 @@
       }
     }
 
+    const finish = () => {
     // Local search. The greedy pass commits to one shift at a time and cannot see what it will need
     // later; moving a shift to another nurse, or swapping two, often lowers the objective afterward.
     // Only shifts added in this run may move. Hand-placed shifts are never touched.
@@ -492,11 +538,13 @@
           alternatives: ctx.staff.filter(m => m.id !== n.id && !conflict(ctx, m, s, ex)).length } };
     });
     return { added: result, shortBefore, shortAfter: countShort(ctx), capOverrides, moves, objective: objective(ctx) };
+    };
+    return { short: countShort(ctx), capOverrides, objective: objective(ctx), finish };
   }
 
   /* ---------- call-off replacements ---------- */
   const BLOCK_REASONS = { lock: 'shift-type lock', timeoff: 'approved time off', overlap: 'already on shift',
-    rest: 'under minimum rest', manager: 'another manager is on', role: 'different role' };
+    rest: 'under minimum rest', streak: 'too many days in a row', manager: 'another manager is on', role: 'different role' };
   function rankReplacements(input) {
     const target = (input.assignments || []).find(a => a.id === input.shiftId);
     const holder = target && (input.nurses || []).find(n => n.id === target.nurseId);
@@ -523,5 +571,9 @@
     return { candidates, blocked, burden: ctx.pool === 'nurse' ? burdenOf(ctx, s).total : 0 };
   }
 
-  return { DEFAULT_RULES, mergeRules, addDays, shiftBurden, equityLedger, autoFill, rankReplacements, shortHours, classOf };
+  // For the simulation tool: a fill built in random order with random picks, then the same local
+  // search. Comparing many of these against autoFill estimates how much better a plan could exist.
+  function randomRestart(input, rand) { return fillOnce(input, false, rand).finish(); }
+
+  return { randomRestart, DEFAULT_RULES, mergeRules, addDays, shiftBurden, equityLedger, autoFill, rankReplacements, shortHours, classOf };
 });
