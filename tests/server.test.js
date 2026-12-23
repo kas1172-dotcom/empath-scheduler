@@ -12,7 +12,7 @@ test('public host serves only app assets and blocks private APIs by default',asy
    child.once('exit',code=>{clearTimeout(timer);reject(new Error('Server exited: '+code));});
   });
   const base='http://127.0.0.1:18765';
-  for(const route of ['/','/analytics.js','/operations.js']) assert.equal((await fetch(base+route)).status,200);
+  for(const route of ['/','/analytics.js','/scheduling.js','/operations.js','/fonts/atkinson-hyperlegible-next.woff2']) assert.equal((await fetch(base+route)).status,200);
   for(const route of ['/server.js','/package.json','/README.md']) assert.equal((await fetch(base+route)).status,404);
   for(const route of ['/api/state','/api/chat','/api/parse-schedule-image']) assert.equal((await fetch(base+route)).status,403);
  } finally {child.kill();}

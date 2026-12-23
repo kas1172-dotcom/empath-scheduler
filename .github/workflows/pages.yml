@@ -20,8 +20,9 @@ jobs:
       - run: npm ci --ignore-scripts
       - run: npm test
       - run: |
-          mkdir -p _site
-          cp index.html analytics.js operations.js _site/
+          mkdir -p _site/fonts
+          cp index.html analytics.js scheduling.js operations.js _site/
+          cp fonts/atkinson-hyperlegible-next.woff2 fonts/OFL.txt _site/fonts/
       - uses: actions/upload-pages-artifact@v3
         if: github.event_name != 'pull_request'
         with:

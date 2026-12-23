@@ -230,7 +230,7 @@ Rules:
 
 // Serve the app itself — same index.html used standalone on GitHub Pages / the Claude artifact
 // viewer, this server just also answers the /api/* routes above so it can tell it's hosted here.
-for (const file of ['index.html', 'analytics.js', 'operations.js']) {
+for (const file of ['index.html', 'analytics.js', 'scheduling.js', 'operations.js', 'fonts/atkinson-hyperlegible-next.woff2']) {
   app.get('/' + file, (req, res) => res.sendFile(path.join(__dirname, file)));
 }
 app.get("/", (req, res) => {

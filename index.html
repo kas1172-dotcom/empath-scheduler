@@ -3,215 +3,317 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>EMPATH Unit Clinical Staffing & Operations Platform — Demo</title>
+<title>EMPATH Unit Clinical Staffing & Operations Platform demo</title>
 <style>
+  @font-face{ font-family:"Atkinson Hyperlegible Next"; src:url("fonts/atkinson-hyperlegible-next.woff2") format("woff2"); font-weight:200 800; font-style:normal; font-display:swap; }
   :root{
-    --bg:#FDFCFE; --panel:#FFFFFF; --ink:#2A2438; --ink-soft:#6B6178;
-    --border:#E6DFF2; --border-soft:#F3EFFA;
-    --purple:#8C6FC9; --purple-soft:#EFE8FA;
-    --gold:#B8892B; --gold-soft:#FAF1DC;
-    --rust:#B5502E; --rust-soft:#F7E7E1;
-    --green:#3C7A4E; --green-soft:#E4F0E7;
-    --amber:#B8892B; --amber-soft:#FAF1DC;
-    --mono: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
-    --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    --bg:#F4F6F3; --panel:#FFFFFF; --ink:#16232B; --ink-soft:#55666E;
+    --border:#D9DFDB; --border-soft:#EBEFEC;
+    --accent:#1D5C63; --accent-soft:#DDEBEA; --accent-ink:#FFFFFF;
+    --day:#C98A1B; --day-soft:#FBEFD3; --day-ink:#6F4B08; --day-line:#E9C877;
+    --night:#39448F; --night-soft:#E4E7F6; --night-tint:rgba(57,68,143,.055);
+    --alert:#B93A2A; --alert-soft:#F9E4DF;
+    --ok:#2D7A53; --ok-soft:#DDEFE4; --ok-mid:#9CCDB2;
+    --rail:#12242A; --rail-ink:#DDE8E8; --rail-soft:#8FA5A8; --rail-hover:rgba(255,255,255,.07); --rail-active:rgba(255,255,255,.13);
+    --sans:"Atkinson Hyperlegible Next","Atkinson Hyperlegible",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    /* Names the older markup still refers to. */
+    --purple:var(--accent); --purple-soft:var(--accent-soft);
+    --gold:var(--day-ink); --gold-soft:var(--day-soft); --amber:var(--day-ink); --amber-soft:var(--day-soft);
+    --rust:var(--alert); --rust-soft:var(--alert-soft); --green:var(--ok); --green-soft:var(--ok-soft);
+    --mono:var(--sans);
   }
-  :root:not([data-theme="light"]){
-    @media (prefers-color-scheme: dark){
-      --bg:#1B1723; --panel:#241F2E; --ink:#EDE9F5; --ink-soft:#A79BB8;
-      --border:#3A3248; --border-soft:#2D2638;
-      --purple-soft:#382C50; --gold-soft:#3A2E14; --rust-soft:#3A2119; --green-soft:#1D3324; --amber-soft:#3A2E14;
+  @media (prefers-color-scheme: dark){
+    :root:not([data-theme="light"]){
+      --bg:#0F171B; --panel:#162128; --ink:#E6EEEF; --ink-soft:#93A5AB;
+      --border:#283840; --border-soft:#1E2B32;
+      --accent:#63B8B4; --accent-soft:#17383A; --accent-ink:#0B1A1C;
+      --day:#E2AD4D; --day-soft:#3A2D10; --day-ink:#F2CF85; --day-line:#6B5220;
+      --night:#5B68C9; --night-soft:#20264F; --night-tint:rgba(120,134,230,.09);
+      --alert:#EE7B68; --alert-soft:#3D1D17;
+      --ok:#62BE8D; --ok-soft:#14301F; --ok-mid:#2B6A47;
+      --rail:#0A1114; --rail-ink:#DDE8E8; --rail-soft:#7F9498;
     }
   }
   :root[data-theme="dark"]{
-    --bg:#1B1723; --panel:#241F2E; --ink:#EDE9F5; --ink-soft:#A79BB8;
-    --border:#3A3248; --border-soft:#2D2638;
-    --purple-soft:#382C50; --gold-soft:#3A2E14; --rust-soft:#3A2119; --green-soft:#1D3324; --amber-soft:#3A2E14;
+    --bg:#0F171B; --panel:#162128; --ink:#E6EEEF; --ink-soft:#93A5AB;
+    --border:#283840; --border-soft:#1E2B32;
+    --accent:#63B8B4; --accent-soft:#17383A; --accent-ink:#0B1A1C;
+    --day:#E2AD4D; --day-soft:#3A2D10; --day-ink:#F2CF85; --day-line:#6B5220;
+    --night:#5B68C9; --night-soft:#20264F; --night-tint:rgba(120,134,230,.09);
+    --alert:#EE7B68; --alert-soft:#3D1D17;
+    --ok:#62BE8D; --ok-soft:#14301F; --ok-mid:#2B6A47;
+    --rail:#0A1114; --rail-ink:#DDE8E8; --rail-soft:#7F9498;
   }
-  *{box-sizing:border-box;}
-  body{ margin:0; background:var(--bg); color:var(--ink); font-family:var(--sans); font-size:14px; line-height:1.5; -webkit-font-smoothing:antialiased; }
-  header{ padding:16px 24px; border-bottom:1px solid var(--border); display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:12px; }
-  header h1{ font-size:19px; margin:0; letter-spacing:-0.01em; }
-  header .sub{ color:var(--ink-soft); font-size:12.5px; margin-top:3px; }
-  .stats{ display:flex; gap:18px; flex-wrap:wrap; }
-  .stat{ text-align:right; }
-  .stat .n{ font-family:var(--mono); font-size:18px; font-weight:600; }
-  .stat .l{ color:var(--ink-soft); font-size:11px; }
-  .stat.warn .n{ color:var(--rust); }
-  .stat.ok .n{ color:var(--green); }
+  *{ box-sizing:border-box; }
+  body{ margin:0; background:var(--bg); color:var(--ink); font-family:var(--sans); font-size:14px; line-height:1.5; font-variant-numeric:tabular-nums; -webkit-font-smoothing:antialiased; }
+  button, input, select, textarea{ font:inherit; }
 
-  nav{ display:flex; gap:2px; padding:0 24px; border-bottom:1px solid var(--border); overflow-x:auto; }
-  nav button{ background:none; border:none; padding:12px 14px; font:inherit; color:var(--ink-soft); cursor:pointer; border-bottom:2px solid transparent; white-space:nowrap; }
-  nav button.active{ color:var(--ink); border-bottom-color:var(--purple); font-weight:600; }
+  /* ---- shell: a dark rail for navigation, the page beside it ---- */
+  .app{ display:grid; grid-template-columns:228px minmax(0,1fr); min-height:100vh; }
+  .rail{ position:sticky; top:0; height:100vh; overflow-y:auto; background:var(--rail); color:var(--rail-ink); padding:20px 12px 16px; display:flex; flex-direction:column; gap:20px; }
+  .brand{ display:flex; gap:10px; align-items:center; padding:0 8px; }
+  .brand-mark{ width:22px; height:22px; border-radius:50%; flex:none; background:linear-gradient(90deg,#E2AD4D 50%,#6C79DA 50%); }
+  .brand strong{ display:block; font-size:16px; letter-spacing:.01em; line-height:1.15; }
+  .brand span{ display:block; font-size:12px; color:var(--rail-soft); }
+  .mode{ display:grid; grid-template-columns:1fr 1fr; background:rgba(255,255,255,.06); border-radius:9px; padding:3px; }
+  .mode button{ border:0; background:none; color:var(--rail-soft); padding:6px 4px; border-radius:7px; cursor:pointer; font-size:12.5px; font-weight:600; }
+  .mode button.on{ background:var(--rail-ink); color:#12242A; }
+  nav{ display:flex; flex-direction:column; gap:1px; }
+  nav .group{ font-size:11.5px; color:var(--rail-soft); padding:12px 10px 4px; }
+  nav .group:first-child{ padding-top:0; }
+  nav button{ display:flex; align-items:center; justify-content:space-between; width:100%; text-align:left; background:none; border:0; color:var(--rail-ink); padding:8px 10px; border-radius:8px; cursor:pointer; font-size:14px; }
+  nav button:hover{ background:var(--rail-hover); }
+  nav button.active{ background:var(--rail-active); font-weight:650; box-shadow:inset 3px 0 0 #E2AD4D; }
+  .rail-foot{ margin-top:auto; font-size:12px; line-height:1.45; color:var(--rail-soft); padding:0 8px; }
+  .rail-foot button{ margin-top:8px; background:none; border:1px solid rgba(255,255,255,.22); color:var(--rail-ink); border-radius:7px; padding:5px 10px; cursor:pointer; font-size:12px; }
+  .stage{ min-width:0; }
+  .topbar{ display:flex; flex-wrap:wrap; align-items:center; gap:10px 16px; padding:18px 28px 0; max-width:1240px; }
+  .topbar h1{ font-size:24px; font-weight:700; letter-spacing:-.015em; margin:0; line-height:1.2; }
+  .topbar .spacer{ flex:1; }
+  .weeknav{ display:flex; align-items:center; gap:4px; }
+  .weeknav strong{ min-width:158px; text-align:center; font-size:14px; font-weight:650; }
+  .weeknav .step{ width:32px; height:32px; padding:0; border-radius:8px; border:1px solid var(--border); background:var(--panel); color:var(--ink); cursor:pointer; font-size:16px; line-height:1; }
+  .weeknav .step:hover{ border-color:var(--ink-soft); }
+  #syncStatus{ font-size:12px; color:var(--ink-soft); }
+  main{ padding:18px 28px 28px; max-width:1240px; }
+  .page-foot{ padding:0 28px 48px; max-width:1240px; font-size:12px; color:var(--ink-soft); }
 
-  main{ padding:20px 24px 60px; max-width:1180px; margin:0 auto; }
-  .panel{ background:var(--panel); border:1px solid var(--border); border-radius:6px; padding:18px; margin-bottom:18px; }
-  .panel h2{ font-size:14px; margin:0 0 4px; }
-  .panel .desc{ color:var(--ink-soft); font-size:12.5px; margin:0 0 14px; max-width:72ch; }
+  /* ---- surfaces, type, controls ---- */
+  .panel{ background:var(--panel); border:1px solid var(--border); border-radius:12px; padding:18px 20px; margin-bottom:16px; }
+  .panel h2{ font-size:16px; font-weight:650; margin:0 0 4px; letter-spacing:-.005em; }
+  h3{ font-size:13.5px; font-weight:650; margin:16px 0 6px; }
+  .panel .desc, p.desc{ color:var(--ink-soft); font-size:13px; margin:0 0 14px; max-width:74ch; }
+  ul.desc{ max-width:74ch; }
   .row{ display:flex; gap:10px; flex-wrap:wrap; align-items:center; }
   label{ font-size:12px; color:var(--ink-soft); display:block; margin-bottom:3px; }
   select, input[type=number], input[type=text], input[type=date], input[type=time], textarea{
-    font:inherit; font-family:var(--sans); padding:6px 8px; border:1px solid var(--border);
-    border-radius:4px; background:var(--panel); color:var(--ink); min-width:0;
+    padding:6px 9px; border:1px solid var(--border); border-radius:8px; background:var(--panel); color:var(--ink); min-width:0;
   }
-  .chat-msg{ margin-bottom:10px; display:flex; }
-  .chat-msg.chat-user{ justify-content:flex-end; }
-  .chat-msg.chat-assistant{ justify-content:flex-start; flex-direction:column; align-items:flex-start; }
-  .chat-bubble{ display:inline-block; padding:8px 12px; border-radius:10px; font-size:13px; line-height:1.5; max-width:85%; white-space:pre-wrap; }
-  .chat-user .chat-bubble{ background:var(--purple); color:#fff; }
-  .chat-assistant .chat-bubble{ background:var(--border-soft); color:var(--ink); }
-  .chat-msg.chat-assistant > div{ max-width:100%; }
-  #chatWidget{ position:fixed; right:20px; bottom:20px; z-index:40; display:flex; flex-direction:column; align-items:flex-end; gap:10px; }
-  .chat-fab{ position:relative; width:52px; height:52px; border-radius:50%; border:none; background:var(--purple); color:#fff; font-size:22px; cursor:pointer; box-shadow:0 4px 14px rgba(0,0,0,.2); display:flex; align-items:center; justify-content:center; }
-  .chat-fab:hover{ filter:brightness(1.06); }
-  .chat-fab-dot{ position:absolute; top:2px; right:2px; width:11px; height:11px; border-radius:50%; background:var(--rust); border:2px solid var(--panel); }
-  .chat-float-panel{ width:380px; max-width:calc(100vw - 32px); max-height:min(70vh,560px); display:flex; flex-direction:column; background:var(--panel); border:1px solid var(--border); border-radius:12px; box-shadow:0 10px 32px rgba(0,0,0,.22); overflow:hidden; }
-  .chat-float-header{ display:flex; align-items:center; justify-content:space-between; padding:10px 14px; border-bottom:1px solid var(--border); font-size:13px; }
-  .chat-float-body{ padding:12px 14px; overflow-y:auto; }
-  @media (max-width:480px){ #chatWidget{ right:12px; bottom:12px; } .chat-float-panel{ width:calc(100vw - 24px); } }
-  button.btn{ font:inherit; padding:7px 13px; border-radius:4px; border:1px solid var(--purple); background:var(--purple); color:#fff; cursor:pointer; font-weight:600; font-size:12.5px; }
-  button.btn.secondary{ background:transparent; color:var(--purple); }
-  button.btn.danger{ background:var(--rust); border-color:var(--rust); color:#fff; }
-  button.btn:hover{ filter:brightness(1.06); }
-  button.icon-btn{ background:none; border:none; cursor:pointer; color:var(--ink-soft); font-size:13px; padding:2px 5px; }
-  button.icon-btn:hover{ color:var(--rust); }
+  input[type=checkbox]{ accent-color:var(--accent); }
+  button.btn{ padding:7px 14px; border-radius:8px; border:1px solid var(--accent); background:var(--accent); color:var(--accent-ink); cursor:pointer; font-weight:650; font-size:13px; }
+  button.btn.secondary{ background:var(--panel); color:var(--ink); border-color:var(--border); }
+  button.btn.secondary:hover{ border-color:var(--ink-soft); }
+  button.btn.danger{ background:var(--alert); border-color:var(--alert); color:#fff; }
+  button.btn:hover{ filter:brightness(1.07); }
+  button.btn:disabled{ opacity:.45; cursor:default; filter:none; }
+  button.icon-btn{ background:none; border:none; cursor:pointer; color:var(--ink-soft); font-size:12.5px; padding:2px 5px; border-radius:5px; }
+  button.icon-btn:hover{ color:var(--alert); }
+  button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible, summary:focus-visible, [tabindex]:focus-visible{ outline:2px solid var(--accent); outline-offset:2px; }
+  details.how{ margin-top:14px; border-top:1px solid var(--border-soft); padding-top:10px; }
+  details.how summary{ cursor:pointer; font-weight:650; font-size:13px; }
+  details.how ul{ margin:10px 0 0 18px; padding:0; color:var(--ink-soft); font-size:13px; max-width:78ch; }
+  details.how li{ margin-bottom:5px; }
 
-  .cov-day{ display:grid; grid-template-columns:74px 1fr; gap:10px; align-items:center; padding:5px 0; }
-  .cov-day .lbl{ font-size:12px; color:var(--ink-soft); }
-  .cov-ticks{ display:grid; grid-template-columns:repeat(24,1fr); gap:1.5px; }
-  .tick{ height:22px; border-radius:2px; background:var(--border-soft); position:relative; cursor:pointer; }
-  .tick.ok{ background:var(--green); opacity:.55; }
-  .tick.short{ background:var(--rust); }
-  .tick.floor-fail{ background:var(--rust); box-shadow:0 0 0 1.5px var(--rust) inset; }
-  .tick:hover{ outline:2px solid var(--ink); outline-offset:1px; }
-  .tick.selected{ box-shadow:0 0 0 2px var(--purple) inset, 0 0 0 1px var(--purple); }
-  .tick.shift-edge{ border-left:2px solid var(--ink); }
-  .tick:hover::after{
-    content: attr(data-tip); position:absolute; bottom:26px; left:50%; transform:translateX(-50%);
-    background:var(--ink); color:var(--bg); font-size:11px; padding:4px 7px; border-radius:4px;
-    white-space:nowrap; z-index:5; font-family:var(--sans); pointer-events:none;
-  }
-  .hour-axis{ display:grid; grid-template-columns:74px 1fr; gap:10px; margin-top:2px; }
-  .hour-axis .ha{ display:grid; grid-template-columns:repeat(24,1fr); font-size:9px; color:var(--ink-soft); font-family:var(--mono); }
-  .legend{ display:flex; gap:14px; margin-top:12px; font-size:11.5px; color:var(--ink-soft); flex-wrap:wrap; }
-  .legend span{ display:inline-flex; align-items:center; gap:5px; }
-  .swatch{ width:10px; height:10px; border-radius:2px; display:inline-block; }
-  @media (max-width: 640px){
-    select, input[type=number], input[type=text], input[type=date], input[type=time]{ font-size:16px; }
-    .cov-ticks{ gap:1px; }
-    .tick{ height:26px; }
-    main{ padding:14px 10px 60px; }
-    .panel{ padding:12px; }
-    .cal-grid{ gap:2px; }
-    .cal-cell{ min-height:40px; padding:3px 2px; font-size:9.5px; overflow:hidden; }
-    .cal-daynum{ font-size:10px; }
-    .cal-detail{ display:none; }
-    .cal-dots{ display:flex; }
-  }
-  @media print {
-    header, nav, .no-print { display:none !important; }
-    body{ background:#fff; color:#000; }
-    main{ padding:0; max-width:none; }
-    #printArea{ border:none !important; box-shadow:none !important; background:#fff !important; padding:0 !important; margin:0 !important; }
-    .print-scroll{ overflow:visible !important; }
-  }
-  .print-scroll{ overflow-x:auto; }
-
-  table{ width:100%; border-collapse:collapse; font-size:12.5px; }
-  th{ text-align:left; color:var(--ink-soft); font-weight:600; font-size:11px; padding:6px 8px; border-bottom:1px solid var(--border); }
-  td{ padding:6px 8px; border-bottom:1px solid var(--border-soft); vertical-align:top; }
-  tr:hover td{ background:var(--border-soft); }
-  .pill{ display:inline-block; padding:2px 7px; border-radius:20px; font-size:11px; font-weight:600; }
-  .pill.mgr{ background:var(--gold-soft); color:var(--gold); }
-  .pill.rn{ background:var(--purple-soft); color:var(--purple); }
-  .pill.aide{ background:var(--gold-soft); color:var(--gold); }
-  .pill.pt{ background:var(--amber-soft); color:var(--amber); }
-  .pill.cert{ background:var(--green-soft); color:var(--green); }
+  table{ width:100%; border-collapse:collapse; font-size:13px; }
+  th{ text-align:left; color:var(--ink-soft); font-weight:600; font-size:12px; padding:7px 8px; border-bottom:1px solid var(--border); white-space:nowrap; }
+  td{ padding:7px 8px; border-bottom:1px solid var(--border-soft); vertical-align:middle; }
+  tbody tr:last-child td{ border-bottom:0; }
+  tbody tr:hover td{ background:var(--border-soft); }
+  td.num, th.num{ text-align:right; }
+  .pill{ display:inline-block; padding:1px 8px; border-radius:20px; font-size:11.5px; font-weight:600; }
+  .pill.mgr{ background:var(--ink); color:var(--panel); }
+  .pill.rn{ background:var(--accent-soft); color:var(--accent); }
+  .pill.aide{ background:var(--border-soft); color:var(--ink-soft); }
+  .pill.pt{ background:var(--day-soft); color:var(--day-ink); }
+  .pill.cert{ background:var(--ok-soft); color:var(--ok); }
   .pill.nocert{ background:var(--border-soft); color:var(--ink-soft); }
-  .pill.pending{ background:var(--amber-soft); color:var(--amber); }
-  .pill.approved{ background:var(--green-soft); color:var(--green); }
-  .pill.denied{ background:var(--rust-soft); color:var(--rust); }
-
-  .chip{ display:inline-flex; align-items:center; gap:6px; background:var(--purple-soft); color:var(--purple); border-radius:4px; padding:3px 7px; font-family:var(--mono); font-size:11.5px; margin:2px 3px 2px 0; }
-  .chip.night{ background:var(--gold-soft); color:var(--gold); }
-  .chip button{ background:none;border:none;cursor:pointer;color:inherit;font-size:12px;padding:0;line-height:1; }
-
-  .daycell{ min-width:118px; }
-  .add-shift{ font-size:11px; color:var(--ink-soft); background:none; border:1px dashed var(--border); border-radius:4px; padding:3px 6px; cursor:pointer; margin-top:2px; }
-  .add-shift:hover{ color:var(--purple); border-color:var(--purple); }
-
-  .inline-form{ display:flex; gap:6px; flex-wrap:wrap; align-items:end; margin-top:8px; padding:10px; background:var(--border-soft); border-radius:5px; }
-  .flag{ font-size:11px; padding:5px 8px; border-radius:4px; margin-right:4px; }
-  .flag.warn{ background:var(--amber-soft); color:var(--amber); }
-  .flag.bad{ background:var(--rust-soft); color:var(--rust); }
-  .flag.ok{ background:var(--green-soft); color:var(--green); }
-  .flag.block{ display:block; margin-bottom:10px; }
-
-  .empty{ color:var(--ink-soft); font-size:12.5px; padding:14px; text-align:center; }
-  .cal-grid{ display:grid; grid-template-columns:repeat(7,1fr); gap:4px; }
-  .cal-head{ font-size:11px; color:var(--ink-soft); text-align:center; padding:2px; font-weight:600; }
-  .cal-cell{ border:1px solid var(--border); border-radius:4px; min-height:58px; padding:4px; font-size:10.5px; }
-  .cal-cell.empty-cell{ border:none; }
-  .cal-cell.selectable{ cursor:pointer; }
-  .cal-cell.selectable:hover{ border-color:var(--purple); }
-  .cal-cell.past{ background:var(--border-soft); }
-  .cal-cell.today{ outline:2px solid var(--purple); outline-offset:-2px; }
-  .cal-cell.sel{ background:var(--purple-soft); box-shadow:0 0 0 2px var(--purple) inset; }
-  .cal-shift.done{ background:var(--border); color:var(--ink-soft); }
-  .cal-tag{ display:inline-block; border-radius:3px; padding:0 3px; margin:2px 2px 0 0; font-size:9px; font-weight:700; font-family:var(--mono); }
-  .cal-tag.pending{ background:var(--amber-soft); color:var(--amber); }
-  .cal-tag.approved{ background:var(--green-soft); color:var(--green); }
-  .cal-tag.denied{ background:var(--rust-soft); color:var(--rust); }
-  .cal-tag.due{ background:var(--gold-soft); color:var(--gold); outline:1px dashed var(--gold); }
-  .badge{ display:inline-block; min-width:16px; padding:0 5px; margin-left:6px; border-radius:9px; background:var(--rust); color:#fff; font-size:10.5px; line-height:16px; text-align:center; }
-  .cal-daynum{ color:var(--ink-soft); font-family:var(--mono); font-size:10px; }
-  .cal-shift{ background:var(--purple-soft); color:var(--purple); border-radius:3px; padding:1px 3px; margin-top:2px; font-family:var(--mono); font-size:9.5px; }
-  .cal-dots{ display:none; gap:3px; margin-top:4px; justify-content:center; flex-wrap:wrap; }
-  .dot{ width:6px; height:6px; border-radius:50%; display:inline-block; }
-  .dot-shift{ background:var(--purple); }
-  .dot-pending{ background:var(--amber); }
-  .dot-approved{ background:var(--green); }
-  .dot-denied{ background:var(--rust); }
-  .dot-due{ background:var(--gold); box-shadow:0 0 0 1px var(--gold); }
+  .pill.pending{ background:var(--day-soft); color:var(--day-ink); }
+  .pill.approved{ background:var(--ok-soft); color:var(--ok); }
+  .pill.denied{ background:var(--alert-soft); color:var(--alert); }
+  .chip{ display:inline-flex; align-items:center; gap:6px; background:var(--day-soft); color:var(--day-ink); border-radius:6px; padding:2px 8px; font-size:12px; font-weight:600; margin:2px 3px 2px 0; }
+  .chip.night{ background:var(--night); color:#fff; }
+  .chip button{ background:none; border:none; cursor:pointer; color:inherit; font-size:12px; padding:0; line-height:1; }
+  .inline-form{ display:flex; gap:8px 10px; flex-wrap:wrap; align-items:end; margin-top:12px; padding:12px 14px; background:var(--bg); border:1px solid var(--border-soft); border-radius:10px; }
+  .flag{ font-size:12.5px; padding:6px 10px; border-radius:8px; margin-right:4px; display:inline-block; }
+  .flag.warn{ background:var(--day-soft); color:var(--day-ink); }
+  .flag.bad{ background:var(--alert-soft); color:var(--alert); }
+  .flag.ok{ background:var(--ok-soft); color:var(--ok); }
+  .flag.block{ display:block; margin:0 0 12px; }
+  .empty{ color:var(--ink-soft); font-size:13px; padding:14px; text-align:center; }
+  .badge{ display:inline-block; min-width:18px; padding:0 6px; border-radius:9px; background:#E2AD4D; color:#12242A; font-size:11px; font-weight:700; line-height:18px; text-align:center; }
+  .legend{ display:flex; gap:6px 16px; margin-top:12px; font-size:12px; color:var(--ink-soft); flex-wrap:wrap; }
+  .legend span{ display:inline-flex; align-items:center; gap:6px; }
+  .swatch{ width:11px; height:11px; border-radius:3px; display:inline-block; }
+  .foot-note{ font-size:12px; color:var(--ink-soft); margin:14px 0 0; border-top:1px solid var(--border-soft); padding-top:10px; max-width:90ch; }
   .rank-list{ padding-left:18px; }
   .rank-list li{ margin-bottom:6px; }
-  .foot-note{ font-size:11px; color:var(--ink-soft); margin-top:16px; border-top:1px solid var(--border); padding-top:12px; }
 
-  .demo-notice { padding:14px 24px; background:#f1edf8; color:#352853; font-size:13px; line-height:1.6; border-bottom:1px solid var(--border); }
-  .ops-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(205px,1fr)); gap:16px; margin:18px 0; }
-  .ops-grid .stat { text-align:left; padding:16px; border:1px solid var(--border); border-radius:8px; }
-  .ops-grid .desc { font-size:12px; margin:8px 0 0; }
-  .ops-definitions { padding-left:20px; line-height:1.8; }
-  button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible { outline:3px solid #6352a0; outline-offset:3px; }
-  @media(max-width:600px) { header { flex-wrap:wrap; padding:18px; } header h1 { font-size:21px; } main { padding:14px; } .demo-notice { padding:12px 18px; } .ops-grid { grid-template-columns:1fr; } }
-@media print { body::before { content:"SYNTHETIC DEMONSTRATION — NOT HOSPITAL DATA"; display:block; font-weight:bold; padding:12px; border:2px solid #333; } }
+  /* ---- summary tiles ---- */
+  .tiles{ display:grid; grid-template-columns:repeat(auto-fit,minmax(168px,1fr)); background:var(--panel); border:1px solid var(--border); border-radius:12px; overflow:hidden; margin-bottom:16px; }
+  .tile{ padding:13px 18px 12px; box-shadow:-1px 0 0 var(--border-soft), 0 -1px 0 var(--border-soft); }
+  .tile b{ display:block; font-size:25px; font-weight:700; letter-spacing:-.02em; line-height:1.15; }
+  .tile b small{ font-size:13px; font-weight:500; color:var(--ink-soft); letter-spacing:0; }
+  .tile span{ font-size:12.5px; color:var(--ink-soft); }
+  .tile.bad b{ color:var(--alert); }
+  .tile.good b{ color:var(--ok); }
+  .actions{ display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-bottom:12px; }
+  .actions .spacer{ flex:1; }
+
+  /* ---- the shift board: one continuous week, a lane per person, coverage underneath ---- */
+  .board{ background:var(--panel); border:1px solid var(--border); border-radius:12px; overflow-x:auto; margin-bottom:12px; }
+  .board-inner{ min-width:940px; }
+  .b-row{ display:grid; grid-template-columns:184px minmax(0,1fr) 92px; border-top:1px solid var(--border-soft); }
+  .b-row.head{ border-top:0; }
+  .b-row.group{ display:block; padding:5px 14px; font-size:12px; color:var(--ink-soft); background:var(--bg); border-top:1px solid var(--border); position:sticky; left:0; }
+  .b-name{ position:sticky; left:0; z-index:3; background:var(--panel); border-right:1px solid var(--border); padding:5px 10px 5px 14px; min-width:0; display:flex; flex-direction:column; justify-content:center; }
+  .b-name strong{ font-size:13.5px; font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .b-name small{ font-size:11.5px; color:var(--ink-soft); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .b-lane{ position:relative; height:42px;
+    background-image:repeating-linear-gradient(to right, var(--border) 0 1px, transparent 1px calc(100% / 7)), linear-gradient(to right, var(--night-tint) 0 29.1667%, transparent 29.1667% 79.1667%, var(--night-tint) 79.1667% 100%);
+    background-size:100% 100%, calc(100% / 7) 100%; }
+  .b-lane.add{ cursor:copy; }
+  .b-days{ display:grid; grid-template-columns:repeat(7,1fr); }
+  .b-day{ padding:8px 10px 6px; border-left:1px solid var(--border); font-size:13px; font-weight:650; position:relative; height:46px; }
+  .b-day small{ font-weight:500; color:var(--ink-soft); font-size:11.5px; margin-left:4px; }
+  .b-day.wkend{ color:var(--day-ink); }
+  .b-day.hol small{ color:var(--alert); }
+  .b-day.today::after{ content:""; position:absolute; left:10px; right:10px; top:0; height:3px; background:var(--accent); border-radius:0 0 3px 3px; }
+  .b-day i{ position:absolute; bottom:2px; font-style:normal; font-weight:500; font-size:10px; color:var(--ink-soft); transform:translateX(-50%); }
+  .bar{ position:absolute; top:7px; bottom:7px; border:0; border-radius:7px; padding:0 7px; font-size:11.5px; font-weight:650; display:flex; align-items:center; overflow:hidden; white-space:nowrap; cursor:pointer; z-index:1; }
+  .bar.day{ background:var(--day-soft); color:var(--day-ink); box-shadow:inset 0 0 0 1px var(--day-line); }
+  .bar.night{ background:var(--night); color:#fff; }
+  .bar.clip-l{ border-top-left-radius:0; border-bottom-left-radius:0; }
+  .bar.clip-r{ border-top-right-radius:0; border-bottom-right-radius:0; }
+  .bar.sel{ outline:2px solid var(--ink); outline-offset:1px; z-index:2; }
+  .bar.fresh::after{ content:""; position:absolute; right:4px; top:4px; width:5px; height:5px; border-radius:50%; background:currentColor; opacity:.75; }
+  .off{ position:absolute; top:7px; bottom:7px; border-radius:7px; font-size:11px; font-weight:600; color:var(--ink-soft); display:flex; align-items:center; justify-content:center; pointer-events:none;
+    background:repeating-linear-gradient(135deg, var(--border) 0 3px, transparent 3px 8px); }
+  .off.pending{ background:none; border:1px dashed var(--ink-soft); }
+  .b-hrs{ border-left:1px solid var(--border); padding:5px 12px; display:flex; flex-direction:column; justify-content:center; font-size:12.5px; text-align:right; }
+  .b-hrs small{ color:var(--ink-soft); font-size:11px; }
+  .b-hrs.ot b{ color:var(--alert); }
+  .meter{ height:3px; background:var(--border-soft); border-radius:2px; margin-top:4px; overflow:hidden; }
+  .meter i{ display:block; height:100%; background:var(--accent); }
+  .b-hrs.ot .meter i{ background:var(--alert); }
+  .cov-lane{ display:grid; grid-template-columns:repeat(168,1fr); height:42px; padding:9px 0; }
+  .cv{ cursor:pointer; background:var(--border-soft); }
+  .cv:nth-child(24n+1){ box-shadow:inset 1px 0 0 var(--panel); }
+  .cv.ok{ background:var(--ok-mid); }
+  .cv.over{ background:var(--ok); }
+  .cv.short{ background:var(--alert); opacity:.55; }
+  .cv.zero{ background:var(--alert); }
+  .cv:hover{ filter:brightness(.85); }
+  .cv.sel{ box-shadow:inset 0 0 0 2px var(--ink); }
+  .why{ margin:8px 0 0; padding:0 0 0 18px; font-size:13px; color:var(--ink-soft); }
+
+  /* ---- equity ---- */
+  .eq-bar{ display:flex; height:10px; width:100%; min-width:120px; border-radius:5px; overflow:hidden; background:var(--border-soft); }
+  .eq-bar i{ display:block; height:100%; }
+  .seg-night{ background:var(--night); } .seg-weekend{ background:var(--day); } .seg-holiday{ background:var(--alert); }
+  .delta{ position:relative; height:12px; width:110px; background:linear-gradient(to right, transparent calc(50% - .5px), var(--ink-soft) calc(50% - .5px) calc(50% + .5px), transparent calc(50% + .5px)); }
+  .delta i{ position:absolute; top:2px; bottom:2px; border-radius:2px; background:var(--accent); }
+  .delta i.neg{ background:var(--ink-soft); }
+  .rules{ display:grid; grid-template-columns:repeat(auto-fill,minmax(210px,1fr)); gap:12px 18px; }
+  .rules label{ display:flex; flex-direction:column; gap:3px; margin:0; font-size:12.5px; color:var(--ink); }
+  .rules label small{ color:var(--ink-soft); font-size:11.5px; line-height:1.35; }
+  .rules input{ width:84px; }
+
+  /* ---- operations tiles and employee calendar (existing markup) ---- */
+  .stat .n{ font-size:22px; font-weight:700; letter-spacing:-.02em; }
+  .stat .l{ color:var(--ink-soft); font-size:12.5px; }
+  .stat.warn .n{ color:var(--alert); } .stat.ok .n{ color:var(--ok); }
+  .stats{ display:flex; gap:22px; flex-wrap:wrap; }
+  .demo-notice{ padding:10px 14px; background:var(--day-soft); color:var(--day-ink); font-size:13px; line-height:1.5; border-radius:8px; margin:0 0 6px; }
+  .ops-grid{ display:grid; grid-template-columns:repeat(auto-fit,minmax(205px,1fr)); border:1px solid var(--border); border-radius:10px; overflow:hidden; margin:16px 0; }
+  .ops-grid .stat{ text-align:left; padding:14px 16px; box-shadow:-1px 0 0 var(--border-soft), 0 -1px 0 var(--border-soft); }
+  .ops-grid .desc{ font-size:12px; margin:6px 0 0; }
+  .ops-definitions{ padding-left:20px; line-height:1.75; font-size:13px; }
+  .cal-grid{ display:grid; grid-template-columns:repeat(7,1fr); gap:4px; }
+  .cal-head{ font-size:12px; color:var(--ink-soft); text-align:center; padding:2px; font-weight:600; }
+  .cal-cell{ border:1px solid var(--border); border-radius:8px; min-height:62px; padding:5px 6px; font-size:11px; }
+  .cal-cell.empty-cell{ border:none; }
+  .cal-cell.selectable{ cursor:pointer; }
+  .cal-cell.selectable:hover{ border-color:var(--accent); }
+  .cal-cell.past{ background:var(--bg); }
+  .cal-cell.today{ outline:2px solid var(--accent); outline-offset:-2px; }
+  .cal-cell.sel{ background:var(--accent-soft); box-shadow:0 0 0 2px var(--accent) inset; }
+  .cal-daynum{ color:var(--ink-soft); font-size:11px; font-weight:600; }
+  .cal-shift{ background:var(--accent-soft); color:var(--accent); border-radius:4px; padding:1px 4px; margin-top:2px; font-size:10.5px; font-weight:600; }
+  .cal-shift.done{ background:var(--border); color:var(--ink-soft); }
+  .cal-tag{ display:inline-block; border-radius:4px; padding:0 4px; margin:2px 2px 0 0; font-size:9.5px; font-weight:700; }
+  .cal-tag.pending{ background:var(--day-soft); color:var(--day-ink); }
+  .cal-tag.approved{ background:var(--ok-soft); color:var(--ok); }
+  .cal-tag.denied{ background:var(--alert-soft); color:var(--alert); }
+  .cal-tag.due{ background:none; color:var(--day-ink); outline:1px dashed var(--day); }
+  .cal-dots{ display:none; gap:3px; margin-top:4px; justify-content:center; flex-wrap:wrap; }
+  .dot{ width:6px; height:6px; border-radius:50%; display:inline-block; }
+  .dot-shift{ background:var(--accent); } .dot-pending{ background:var(--day); } .dot-approved{ background:var(--ok); } .dot-denied{ background:var(--alert); } .dot-due{ background:none; box-shadow:0 0 0 1px var(--day); }
+  .print-scroll{ overflow-x:auto; }
+  #chatWidget{ position:fixed; right:20px; bottom:20px; z-index:40; display:flex; flex-direction:column; align-items:flex-end; gap:10px; }
+  .chat-fab{ width:52px; height:52px; border-radius:50%; border:none; background:var(--accent); color:var(--accent-ink); font-size:22px; cursor:pointer; position:relative; }
+  .chat-float-panel{ width:380px; max-width:calc(100vw - 32px); max-height:min(70vh,560px); display:flex; flex-direction:column; background:var(--panel); border:1px solid var(--border); border-radius:12px; overflow:hidden; }
+  .chat-float-header{ display:flex; align-items:center; justify-content:space-between; padding:10px 14px; border-bottom:1px solid var(--border); }
+  .chat-float-body{ padding:12px 14px; overflow-y:auto; }
+  .chat-msg{ margin-bottom:10px; display:flex; } .chat-msg.chat-user{ justify-content:flex-end; }
+  .chat-bubble{ padding:8px 12px; border-radius:10px; font-size:13px; max-width:85%; white-space:pre-wrap; background:var(--border-soft); }
+  .chat-user .chat-bubble{ background:var(--accent); color:var(--accent-ink); }
+
+  @media (max-width: 900px){
+    .app{ display:block; }
+    .rail{ position:static; height:auto; padding:12px 12px 8px; gap:10px; }
+    .rail-top{ display:flex; align-items:center; justify-content:space-between; gap:12px; }
+    .mode{ min-width:190px; }
+    nav{ flex-direction:row; overflow-x:auto; gap:2px; padding-bottom:4px; }
+    nav .group{ display:none; }
+    nav button{ width:auto; white-space:nowrap; gap:6px; padding:7px 11px; }
+    nav button.active{ box-shadow:inset 0 -3px 0 #E2AD4D; }
+    .rail-foot{ display:none; }
+    .topbar{ padding:14px 14px 0; } .topbar h1{ font-size:21px; width:100%; }
+    main{ padding:14px 14px 24px; } .page-foot{ padding:0 14px 40px; }
+    .panel{ padding:14px; }
+  }
+  @media (max-width: 640px){
+    select, input[type=number], input[type=text], input[type=date], input[type=time]{ font-size:16px; }
+    .b-row{ grid-template-columns:132px minmax(0,1fr) 78px; }
+    .cal-grid{ gap:2px; }
+    .cal-cell{ min-height:42px; padding:3px 2px; font-size:9.5px; overflow:hidden; }
+    .cal-detail{ display:none; }
+    .cal-dots{ display:flex; }
+    .weeknav strong{ min-width:136px; }
+  }
+  @media print {
+    .rail, .topbar, .page-foot, .no-print{ display:none !important; }
+    .app{ display:block; }
+    body{ background:#fff; color:#000; }
+    body::before{ content:"SYNTHETIC DEMONSTRATION. NOT HOSPITAL DATA."; display:block; font-weight:bold; padding:10px; border:2px solid #333; margin-bottom:12px; }
+    main{ padding:0; max-width:none; }
+    #printArea{ border:none !important; background:#fff !important; padding:0 !important; margin:0 !important; }
+    .print-scroll{ overflow:visible !important; }
+  }
 </style>
 </head>
 <body>
-
-<header>
-  <div>
-    <h1>EMPATH Unit Clinical Staffing & Operations Platform</h1>
-    <div class="sub">Public interactive demonstration · Fictional staffing and synthetic unit totals</div>
-    <div id="modeToggle" style="margin-top:8px"></div>
+<div class="app">
+  <aside class="rail no-print">
+    <div class="rail-top">
+      <div class="brand"><div class="brand-mark" aria-hidden="true"></div><div><strong>EMPATH</strong><span>Staffing and operations</span></div></div>
+    </div>
+    <div id="modeToggle"></div>
+    <nav id="tabs" aria-label="Sections"></nav>
+    <div class="rail-foot">Demonstration only. Staff and figures are fictional. Do not enter patient or real staff details. Edits stay in this tab.<br><button onclick="location.reload()">Reset demo</button></div>
+  </aside>
+  <div class="stage">
+    <div class="topbar no-print">
+      <h1 id="pageTitle"></h1>
+      <div class="spacer"></div>
+      <div id="weekNav"></div>
+      <div id="undoControl"></div>
+      <div id="syncStatus"></div>
+    </div>
+    <main id="main"></main>
+    <div class="page-foot no-print">EMPATH Unit Clinical Staffing &amp; Operations Platform. A public demonstration built on fictional staff and synthetic unit totals; it resets when the page reloads.</div>
   </div>
-  <div id="undoControl"></div>
-  <div id="syncStatus"></div>
-  <div class="stats" id="statsBar"></div>
-</header>
-
-<div class="demo-notice no-print"><strong>Demonstration only.</strong> All seeded staff and operational values are fictional. Do not enter patient information or real staff details. Changes stay in this tab and reset on reload. <button class="btn secondary" onclick="location.reload()">Reset demo</button></div>
-<nav id="tabs"></nav>
-<main id="main"></main>
+</div>
 <div id="chatWidget" class="no-print"></div>
 
 <script src="analytics.js"></script>
+<script src="scheduling.js"></script>
 <script>
 const DEMO_MODE = true;
 /* ============ STATE ============ */
 function weekDays(start){ return Array.from({length:7}, (_,i)=>addDays(start,i)); }
 function currentWeekStartISO(){
-  // Monday of the current week, in the browser's local time — used as the default
+  // Monday of the current week, in the browser's local time, used as the default
   // week whenever there's no saved state yet, so a fresh load always opens on "this week"
   // instead of a date that gets staler every day.
   const dow = (new Date(todayISO()+"T00:00:00").getDay()+6)%7; // Monday-start index
@@ -227,8 +329,8 @@ function todayISO(){ return isoLocal(new Date()); }
 function esc(s){ return String(s==null?"":s).replace(/[&<>"']/g, c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
 function fmtHour(h){ h=((h%24)+24)%24; const ampm = h<12?"a":"p"; let hr=h%12; if(hr===0) hr=12; return hr+ampm; }
 function reqLabel(r){
-  if(r.type==="Desired shift" && r.start!=null) return `Desired shift ${fmtHour(r.start)}–${fmtHour((r.start+r.duration)%24)}`;
-  return r.type;
+  if(r.type==="Desired shift") return r.start!=null ? `Wanted shift ${fmtHour(r.start)}–${fmtHour((r.start+r.duration)%24)}` : "Wanted shift";
+  return r.type==="Off" ? "Day off" : r.type;
 }
 function statusClass(s){ return s==="rejected" ? "denied" : s; }
 
@@ -243,6 +345,7 @@ let state = {
   censusPrompt:"Patients on the unit during your shift (use the same measure every time, e.g. the count at handoff)",
   weekStart: WEEK_START,
   otThreshold: 40,
+  rules: EmPATHScheduling.mergeRules(), // equity weights, auto-fill weights and limits; all editable in Equity and rules
   holidays: ["2026-11-26","2026-11-27","2026-12-25","2027-01-01"],
   requirement: { day:2, night:1, floor:1, aideFloor:1 },
   ratioTarget: 5,
@@ -256,7 +359,14 @@ let state = {
   manualFTE: {}, // dateISO -> a real historical FTE figure imported from a spreadsheet, overrides the computed one
   syncedWeeks: [], // week-start ISO dates already folded into equity YTD, guards against double-counting
   // Fictional labels only. No real staff roster is shipped with the public demo.
-  nurses: Array.from({length:14}, (_,i)=>({id:'demo'+(i+1),name:(i<10?'Demo Nurse ':'Demo Aide ')+String(i<10?i+1:i-9).padStart(2,'0'),role:i<10?'RN':'Aide',fte:1,cert:i<10,prefs:[i%2?19:7],nightsYTD:i%5,weekendsYTD:i%3,holidaysYTD:0,calloffs:0,ptoHonored:0,ptoDenied:0,prefHonored:0,prefDenied:0})),
+  nurses: [
+    ["Demo Manager 01","Manager",1,true,"day",[7]], ["Demo Nurse 01","RN",1,true,"any",[7]], ["Demo Nurse 02","RN",1,true,"any",[7]],
+    ["Demo Nurse 03","RN",0.5,true,"any",[7]], ["Demo Nurse 04","MHRN",1,false,"any",[7]], ["Demo Nurse 05","RN",1,true,"night",[19]],
+    ["Demo Nurse 06","RN",1,true,"any",[19]], ["Demo Nurse 07","RN",0.9,true,"any",[19]], ["Demo Nurse 08","RN",0.6,true,"any",[7,19]],
+    ["Demo Nurse 09","RN",1,true,"any",[19]],
+    ["Demo Aide 01","Aide",1,false,"any",[7]], ["Demo Aide 02","Aide",1,false,"any",[19]], ["Demo Aide 03","Aide",1,false,"any",[7]],
+    ["Demo Aide 04","Aide",1,false,"any",[19]], ["Demo Aide 05","Aide",0.8,false,"any",[7]],
+  ].map(([name,role,fte,cert,shiftType,prefs],i)=>({id:"demo"+(i+1),name,role,fte,cert,shiftType,prefs,carryIn:0,calloffs:0})),
   assignments: [],
   requests: [],
 };
@@ -275,12 +385,12 @@ function dataFields(){
     assignments: state.assignments, nurses: state.nurses, requests: state.requests,
     census: state.census, holidays: state.holidays, requirement: state.requirement,
     budget: state.budget, ratioTarget: state.ratioTarget, otThreshold: state.otThreshold,
-    manualFTE: state.manualFTE, syncedWeeks: state.syncedWeeks,
+    manualFTE: state.manualFTE, syncedWeeks: state.syncedWeeks, rules: state.rules,
     censusSubmissions: state.censusSubmissions, censusPrompt: state.censusPrompt,
   };
 }
 function snapshot(){
-  autoFillNote = "";
+  autoFillNote = ""; freshIds = new Set();
   undoStack.push(JSON.parse(JSON.stringify(dataFields())));
   if(undoStack.length>MAX_UNDO) undoStack.shift();
   markDirty();
@@ -296,11 +406,11 @@ function undo(){
 function renderUndoControl(){
   const el = document.getElementById("undoControl");
   if(!el) return;
-  el.innerHTML = `<button class="btn secondary" style="padding:5px 10px;font-size:11.5px" onclick="undo()" ${undoStack.length?'':'disabled style="opacity:.4;cursor:default"'}>↺ Undo${undoStack.length?` (${undoStack.length})`:''}</button>`;
+  el.innerHTML = `<button class="btn secondary" onclick="undo()" ${undoStack.length?'':'disabled'}>Undo${undoStack.length?` (${undoStack.length})`:''}</button>`;
 }
 
 /* ---- persistence: the db capability when available (inside Claude's viewer, synced across
-   viewers), else localStorage (this browser only, no sync — what a GitHub Pages copy of this
+   viewers), else localStorage (this browser only, no sync, what a GitHub Pages copy of this
    file falls back to, since window.claude doesn't exist there). ----
    Single document/key = simplest possible model and always internally consistent (one write = the
    whole state, never a half-applied change split across pieces). The real cost on the db path:
@@ -310,16 +420,16 @@ function renderUndoControl(){
    acceptable near-term tradeoff, not a hidden one, this comment plus the visible sync status are
    the disclosure. Revisit with per-section documents once real accounts exist and concurrent
    editing is routine. The localStorage path has no such collision risk, because nothing else can
-   write it, but for the same reason it also never syncs between people or devices — only between
+   write it, but for the same reason it also never syncs between people or devices, only between
    tabs of the same browser, via the native 'storage' event, wired in below. */
 const LS_KEY = "empath-demo-v2";
 let dbDoc = null, dbUnsub = null;
-let persistMode = "none"; // "server" | "cloud" | "local" | "none" — decided once at boot, in initPersistence
+let persistMode = "none"; // "server" | "cloud" | "local" | "none", decided once at boot, in initPersistence
 let syncState = "loading"; // loading | saved | saving | dirty | unavailable | error
 let dirty = false, saving = false, saveTimer = null;
 let serverUpdatedAt = 0, serverPollTimer = null; // "server" mode only: last-seen write timestamp + polling handle
 function renderSyncStatus(){
-  if(DEMO_MODE){ document.getElementById("syncStatus").textContent="Demo · resets on reload"; return; }
+  if(DEMO_MODE){ document.getElementById("syncStatus").textContent="Demo data, resets on reload"; return; }
   const el = document.getElementById("syncStatus");
   if(!el) return;
   const localSuffix = persistMode==="local" ? " (this device only, won't sync or follow you elsewhere)" : "";
@@ -328,7 +438,7 @@ function renderSyncStatus(){
     saved:      [`Saved${localSuffix}`, "ok"],
     saving:     ["Saving…", "warn"],
     dirty:      ["Unsaved changes…", "warn"],
-    unavailable:["Not saved — this browser won't keep changes after you leave", "bad"],
+    unavailable:["Not saved, this browser won't keep changes after you leave", "bad"],
     error:      ["Save failed, retrying…", "bad"],
   };
   const [label,cls] = map[syncState] || ["",""];
@@ -386,7 +496,7 @@ function applyLoadedData(data){
 async function initPersistence(){
   if(DEMO_MODE){ persistMode="none"; syncState="demo"; render(); return; }
   // Path 0: this copy of the page is being served by its own backend (the Fly.io deployment, if
-  // you've set one up) — real server-side persistence in a database file, independent of any one
+  // you've set one up), real server-side persistence in a database file, independent of any one
   // browser, and synced across every device that opens this URL. A static copy of this same file
   // (GitHub Pages, opened from disk, the Claude artifact viewer) has no /api/state to answer this,
   // so the fetch below either 404s or errors out and we fall through to the other paths below.
@@ -402,7 +512,7 @@ async function initPersistence(){
       serverPollTimer = setInterval(pollServerState, 5000);
       return;
     }
-  } catch(e){ /* no backend here — not an error, just means this isn't the Fly-hosted copy */ }
+  } catch(e){ /* no backend here, not an error, just means this isn't the Fly-hosted copy */ }
   // Path 1: the db capability, only real inside Claude's viewer, and syncs across everyone with the page open.
   if(typeof claude!=="undefined"){
     let db;
@@ -413,7 +523,7 @@ async function initPersistence(){
       try{
         const snap = await dbDoc.get();
         if(snap.exists){ applyLoadedData(snap.data()); flashMessage = "Loaded your saved data."; }
-      } catch(e){ /* no saved copy yet, or a transient read error — proceed with the seeded starting data */ }
+      } catch(e){ /* no saved copy yet, or a transient read error, proceed with the seeded starting data */ }
       syncState = "saved";
       render();
       dbUnsub = dbDoc.onSnapshot(snap=>{
@@ -446,7 +556,7 @@ async function initPersistence(){
 }
 // "server" mode only: short-polls for changes written by someone else (another device, another
 // tab). Skips a tick while a local save is in flight or pending, so it never clobbers an edit
-// that just hasn't reached the server yet — exactly the same "ignore our own unconfirmed write"
+// that just hasn't reached the server yet, exactly the same "ignore our own unconfirmed write"
 // guard the "cloud" path gets for free from onSnapshot.
 async function pollServerState(){
   if(saving || dirty) return;
@@ -477,112 +587,18 @@ function ensureXLSX(){
 }
 function nurse(id){ return state.nurses.find(n=>n.id===id); }
 // A nurse can have more than one preferred start time (e.g. flexible between 7a and 11a).
-// `prefs` (array) is the current schema; `pref` (single number) is kept read-only for any
-// state saved before this existed and gets folded in here rather than migrated in place,
-// so old server/localStorage snapshots keep working without a one-time conversion step.
 function nursePrefs(n){
   if(Array.isArray(n.prefs)) return n.prefs;
   return n.pref!=null ? [n.pref] : [];
 }
-// shiftType is a HARD constraint ("day" or "night"), unlike prefs (soft start-time preference)
-// and unlike everything else in Roster, which only ever feeds the auto-fill ranking — this one
-// actually removes a nurse from eligibility for the other band's gaps. "any" (the default) behaves
-// exactly like before this existed.
+// shiftType is a hard rule ("day" or "night"): it removes a nurse from the other band entirely in
+// auto-fill and call-off ranking. prefs are soft and only ever weigh on the objective.
 function nurseShiftType(n){ return n.shiftType==="day" || n.shiftType==="night" ? n.shiftType : "any"; }
-// The start hour this nurse has actually worked most often in the last 4 real weeks (before the
-// week being planned). Used as a soft tiebreak so auto-fill leans toward keeping someone's actual
-// week-to-week pattern consistent once enough shift history exists, rather than only matching their
-// stated preference fresh each time. Returns null with no history yet (a new roster has none).
-function typicalStartHour(nurseId){
-  const since = addDays(DAYS[0], -28);
-  const counts = {};
-  state.assignments.forEach(a=>{
-    if(a.nurseId!==nurseId || a.date<since || a.date>=DAYS[0]) return;
-    counts[a.start] = (counts[a.start]||0)+1;
-  });
-  let best=null, bestN=0;
-  Object.entries(counts).forEach(([h,n])=>{ if(n>bestN){ bestN=n; best=Number(h); } });
-  return best;
-}
-// The approved, date-specific "Desired shift" request for this nurse, if any — a one-off ask the
-// nurse actually made this week, which should outrank their standing weekly preference or pattern.
-// Approving the request still never places the shift by itself (see Requests tab); this only makes
-// auto-fill favor that nurse for a matching gap on that date if you run it afterward.
-function approvedDesiredShift(nurseId, dateISO){
-  return state.requests.find(r=>r.nurseId===nurseId && r.date===dateISO && r.type==="Desired shift" && r.status==="approved" && r.start!=null);
-}
-// Single ranked tier (0=best, 3=no signal) for "does this nurse want to start at this hour on this
-// date". Used both as the auto-fill sort tiebreak and as the repair pass's objective below, so the
-// two stay consistent with each other instead of drifting apart.
-function shiftPreferenceTier(n, dateISO, startHour){
-  const req = approvedDesiredShift(n.id, dateISO);
-  if(req && Math.abs(req.start-startHour)<=2) return 0;
-  const typ = typicalStartHour(n.id);
-  if(typ!=null && Math.abs(typ-startHour)<=2) return 1;
-  if(nursePrefs(n).some(p=>Math.abs(p-startHour)<=2)) return 2;
-  return 3;
-}
-function bandOfStart(h){ return (h>=19 || h<7) ? "night" : "day"; }
-function loadRatio(n){ const fte = n.fte>0 ? n.fte : 0.1; return weeklyHoursFor(n.id)/(fte*state.otThreshold); }
-// Can nurse n take over `target`'s slot (date/start/duration), given they're simultaneously giving
-// up `own` (so own's current slot doesn't count against them as a rest/overlap conflict)? Reuses the
-// exact same hard-constraint checks the main fill loop uses, so a repair swap can never produce a
-// placement the greedy pass itself would have refused to make.
-function canTakeSlot(n, target, own){
-  if(n.role==="Aide") return false;
-  const st = nurseShiftType(n);
-  if(st!=="any" && st!==bandOfStart(target.start)) return false;
-  if(n.role==="Manager" && managerOverlapsAt(target.date, target.start, target.duration, own.id)) return false; // never two Managers on the floor at once
-  if(approvedPTO(n.id, target.date)) return false;
-  if(restViolation(n.id, target.date, target.start, target.duration, own.id)) return false;
-  return true;
-}
-// Local-search repair pass: after the greedy fill above, look for pairs of shifts it just added
-// that would improve the OVERALL schedule if swapped between the two nurses holding them — same
-// total coverage, better balance. The greedy pass fills one gap at a time and can't see later gaps
-// coming, so an early pick that looked fine in isolation sometimes isn't the best one in hindsight;
-// this catches what a single greedy pass structurally can't. Scoped to only the shifts THIS run
-// added (never touches a shift you placed by hand or a previous run made), and only accepts a swap
-// that: (a) doesn't break shift-type lock, approved PTO, or rest/overlap for either nurse at the
-// other's slot, and (b) strictly improves the objective — FTE-normalized load variance across the
-// whole roster, weighted well above preference-tier mismatches on the shifts in play, matching the
-// same "fairness first, then preference" priority the greedy fill itself uses.
-function repairPass(addedIds){
-  let swapped = 0;
-  for(let iter=0; iter<40; iter++){
-    const assigns = addedIds.map(id=>state.assignments.find(a=>a.id===id)).filter(Boolean);
-    if(assigns.length<2) break;
-    const rnNurses = state.nurses.filter(n=>n.role!=="Aide");
-    const objective = ()=>{
-      const ratios = rnNurses.map(loadRatio);
-      const mean = ratios.reduce((s,v)=>s+v,0)/ratios.length;
-      const variance = ratios.reduce((s,v)=>s+(v-mean)*(v-mean),0);
-      const mismatch = assigns.reduce((s,a)=>s+shiftPreferenceTier(nurse(a.nurseId), a.date, a.start),0);
-      return variance*10 + mismatch;
-    };
-    const base = objective();
-    let bestGain = 1e-9, bestPair = null;
-    for(let i=0;i<assigns.length;i++){
-      for(let j=i+1;j<assigns.length;j++){
-        const A = assigns[i], C = assigns[j];
-        if(A.nurseId===C.nurseId) continue;
-        const nA = nurse(A.nurseId), nC = nurse(C.nurseId);
-        if(!nA || !nC) continue;
-        if(!canTakeSlot(nA, C, A) || !canTakeSlot(nC, A, C)) continue;
-        const origA = A.nurseId, origC = C.nurseId;
-        A.nurseId = origC; C.nurseId = origA;
-        const gain = base - objective();
-        A.nurseId = origA; C.nurseId = origC; // revert, re-apply only if this pair wins below
-        if(gain > bestGain){ bestGain = gain; bestPair = [A,C]; }
-      }
-    }
-    if(!bestPair) break;
-    const [A,C] = bestPair;
-    const origA = A.nurseId;
-    A.nurseId = C.nurseId; C.nurseId = origA;
-    swapped++;
-  }
-  return swapped;
+function isNurseClass(n){ return n.role!=="Aide"; }
+function targetHours(n){ return Math.round(Math.max(n.fte||0,0)*state.rules.limits.hoursPerFTE*10)/10; }
+function engineInput(weekStart){
+  return { nurses:state.nurses, assignments:state.assignments, requests:state.requests, holidays:state.holidays,
+    requirement:state.requirement, weekStart:weekStart||state.weekStart, rules:state.rules, otThreshold:state.otThreshold };
 }
 function isWeekend(iso){ const day = new Date(iso+"T00:00:00").getDay(); return day===0 || day===6; }
 function isHoliday(iso){ return state.holidays.includes(iso); }
@@ -608,7 +624,7 @@ function coverageForDate(dateISO, roleFilter){
   });
   return {cov, who};
 }
-// Hours where a shift starts or ends, for this date — used to draw visible breaks on the coverage strip
+// Hours where a shift starts or ends, for this date, used to draw visible breaks on the coverage strip
 // so individual shifts are identifiable at a glance, not just a solid block of color.
 function shiftBoundaryHours(dateISO, roleFilter){
   const boundaries = new Set();
@@ -652,7 +668,7 @@ function restViolation(nurseId, date, start, duration, excludeId){
   return null;
 }
 // Is any OTHER Manager already scheduled somewhere in [date,start,duration)? Unlike restViolation
-// (one nurse against their own other shifts), this checks across nurses — the unit never wants two
+// (one nurse against their own other shifts), this checks across nurses, the unit never wants two
 // Managers on the floor at the same time. excludeId lets a check for "would nurse X cover this slot"
 // ignore the specific assignment X themselves is vacating (used by the auto-fill repair pass swap).
 function managerOverlapsAt(date, start, duration, excludeId){
@@ -666,92 +682,99 @@ function managerOverlapsAt(date, start, duration, excludeId){
   });
 }
 
-/* ---- equity score, corrected ---- */
-// Higher score = more burden the UNIT has imposed on this nurse (undesirable shifts, denied PTO,
-// denied shift-preference requests) minus benefits already received (approved PTO, approved shift
-// preferences). Holidays are weighted above weekends, above nights, matching the common real-world
-// ordering of how contested these shifts are. Overtime is deliberately NOT in this score: it's
-// separately compensated at 1.5x, unlike an undesirable shift worked at base rate, so it isn't the
-// same kind of burden. If your staff feels being asked to work OT is unfair regardless of the extra
-// pay, that's a weight to add with their input, not something to assume. Call-offs are NOT included
-// either: that's the nurse's own reliability record, not something the unit did to them.
-function scoreBreakdown(n){
+/* ---- equity score ----
+   Computed from the schedule itself by scheduling.js (equityLedger), never from hand-kept counters:
+   night, weekend and holiday hours actually worked, weighted, decayed with age, divided by FTE; plus
+   request outcomes; plus a manager-set carry-in. Overtime is left out on purpose (it is already paid
+   at a premium), and so are call-offs (attendance is the nurse's record, not something the unit did
+   to them). Every weight is editable in the Equity section. */
+function ledgerAsOf(asOf){
+  return EmPATHScheduling.equityLedger({ nurses:state.nurses, assignments:state.assignments, requests:state.requests,
+    holidays:state.holidays, rules:state.rules, asOf });
+}
+function currentLedger(){ return ledgerAsOf(DAYS[6]); }
+function equityScore(n, ledger){ const row = (ledger||currentLedger()).byId[n.id]; return row ? row.score : 0; }
+function scoreBreakdown(n, ledger){
+  const row = (ledger||currentLedger()).byId[n.id];
+  if(!row) return [];
+  const per = v => `${v.toFixed(2)} points ÷ ${row.fte} FTE`;
   return [
-    {label:"Nights worked YTD",         detail:`${n.nightsYTD} × 1.0`,  points:n.nightsYTD*1.0},
-    {label:"Weekends worked YTD",       detail:`${n.weekendsYTD} × 1.4`, points:n.weekendsYTD*1.4},
-    {label:"Holidays worked YTD",       detail:`${n.holidaysYTD} × 2.0`, points:n.holidaysYTD*2.0},
-    {label:"PTO requests denied",       detail:`${n.ptoDenied} × 1.5`,  points:n.ptoDenied*1.5},
-    {label:"PTO requests approved",     detail:`${n.ptoHonored} × -1.0`, points:-n.ptoHonored*1.0},
-    {label:"Shift preferences denied",  detail:`${n.prefDenied} × 1.0`,  points:n.prefDenied*1.0},
-    {label:"Shift preferences honored", detail:`${n.prefHonored} × -0.5`, points:-n.prefHonored*0.5},
+    {label:"Night hours worked",   detail:per(row.night),   points:row.night/row.fte},
+    {label:"Weekend hours worked", detail:per(row.weekend), points:row.weekend/row.fte},
+    {label:"Holiday hours worked", detail:per(row.holiday), points:row.holiday/row.fte},
+    {label:"Requests",             detail:`${row.denied} denied, ${row.honored} approved`, points:row.requestPoints},
+    {label:"Carry-in",             detail:"set by the manager", points:row.carryIn},
   ];
 }
-function equityScore(n){ return scoreBreakdown(n).reduce((s,x)=>s+x.points,0); }
 
 /* ============ RENDER ============ */
-const TABS = ["Operations","Coverage","Census & FTE","Trends & Budget","Roster","Requests","Equity","Call-offs","Print"];
-let activeTab = "Operations";
+const TAB_GROUPS = [
+  ["Schedule", ["Coverage","Requests","Call-offs","Print"]],
+  ["Fairness", ["Equity"]],
+  ["Unit", ["Operations","Census & FTE","Trends & Budget","Roster"]],
+];
+const TAB_LABELS = { "Coverage":"Shift board", "Equity":"Equity and rules", "Census & FTE":"Census and FTE", "Trends & Budget":"Trends and budget" };
+const TABS = TAB_GROUPS.flatMap(g=>g[1]);
+let activeTab = "Coverage";
+const MONTHS = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+const WEEKDAYS = ["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
+function fmtDay(iso){ const d = new Date(iso+"T00:00:00"); return `${MONTHS[d.getMonth()]} ${d.getDate()}`; }
+function fmtDayLong(iso){ const d = new Date(iso+"T00:00:00"); return `${WEEKDAYS[d.getDay()]}, ${MONTHS[d.getMonth()]} ${d.getDate()}`; }
 
 function render(){
   DAYS = weekDays(state.weekStart);
   renderModeToggle();
   renderUndoControl();
   renderSyncStatus();
-  renderStats();
+  renderWeekNav();
   renderNav();
   renderMain();
   renderImageImportPreview();
   renderChatWidget();
   scrollChatToBottom();
 }
-function shiftWeek(n){ state.weekStart = addDays(state.weekStart, 7*n); render(); }
+function shiftWeek(n){ state.weekStart = addDays(state.weekStart, 7*n); selShiftId=null; selDate=null; render(); }
 function weekLabel(){ return weekLabelFor(state.weekStart); }
 function weekLabelFor(start){
-  const end = addDays(start,6);
-  return `${start} – ${end}`;
+  const end = addDays(start,6), a = new Date(start+"T00:00:00"), b = new Date(end+"T00:00:00");
+  return a.getMonth()===b.getMonth()
+    ? `${MONTHS[a.getMonth()]} ${a.getDate()} – ${b.getDate()}, ${b.getFullYear()}`
+    : `${fmtDay(start)} – ${fmtDay(end)}, ${b.getFullYear()}`;
 }
 function jumpToCurrentWeek(){
-  state.weekStart = currentWeekStartISO();
+  state.weekStart = currentWeekStartISO(); selShiftId=null; selDate=null;
   render();
 }
-function weekNavControlHTML(){
-  return `
-    <div class="row" style="margin-bottom:12px">
-      <button class="btn secondary" onclick="shiftWeek(-1)">← Previous week</button>
-      <strong style="font-family:var(--mono)">${weekLabel()}</strong>
-      <button class="btn secondary" onclick="shiftWeek(1)">Next week →</button>
-      <button class="btn secondary" onclick="jumpToCurrentWeek()">This week</button>
+// The week is chosen once, in the top bar, and every section follows it.
+function weekNavControlHTML(){ return ""; }
+function renderWeekNav(){
+  const isCurrent = state.weekStart===currentWeekStartISO();
+  document.getElementById("weekNav").innerHTML = `
+    <div class="weeknav">
+      <button class="step" onclick="shiftWeek(-1)" aria-label="Previous week" title="Previous week">‹</button>
+      <strong>${weekLabel()}</strong>
+      <button class="step" onclick="shiftWeek(1)" aria-label="Next week" title="Next week">›</button>
+      <button class="btn secondary" style="margin-left:6px" onclick="jumpToCurrentWeek()" ${isCurrent?'disabled':''}>This week</button>
     </div>`;
+  document.getElementById("pageTitle").textContent = state.mode==="employee" ? "Employee portal" : (TAB_LABELS[activeTab]||activeTab);
 }
 function renderModeToggle(){
   document.getElementById("modeToggle").innerHTML = `
-    <div class="row" style="gap:6px">
-      <button class="btn ${state.mode==='manager'?'':'secondary'}" style="padding:5px 10px;font-size:11.5px" onclick="setMode('manager')">Manager view</button>
-      <button class="btn ${state.mode==='employee'?'':'secondary'}" style="padding:5px 10px;font-size:11.5px" onclick="setMode('employee')">Employee portal</button>
+    <div class="mode" role="group" aria-label="View">
+      <button class="${state.mode==='manager'?'on':''}" onclick="setMode('manager')">Manager</button>
+      <button class="${state.mode==='employee'?'on':''}" onclick="setMode('employee')">Employee</button>
     </div>`;
 }
 function setMode(m){ state.mode=m; flashMessage=""; render(); }
-function renderStats(){
-  const box = document.getElementById("statsBar");
-  if(state.mode==="employee"){ box.innerHTML=""; return; }
-  const reqFTE = requiredFTE(), availFTE = availableFTE(), gap = reqFTE-availFTE;
-  let shortHours=0;
-  DAYS.forEach(d=>{ const c=coverageForDate(d, n=>n.role!=="Aide").cov; for(let h=0;h<24;h++) if(c[h] < requiredForHour(h)) shortHours++; });
-  box.innerHTML = `
-    <div class="stat"><div class="n">${availFTE.toFixed(1)}</div><div class="l">Available FTE</div></div>
-    <div class="stat ${gap>0.3?'warn':'ok'}"><div class="n">${reqFTE.toFixed(1)}</div><div class="l">Target FTE (Coverage requirement)</div></div>
-    <div class="stat ${gap>0.3?'warn':'ok'}"><div class="n">${gap>0?'+':''}${gap.toFixed(1)}</div><div class="l">FTE gap</div></div>
-    <div class="stat ${shortHours>0?'warn':'ok'}"><div class="n">${shortHours}</div><div class="l">Understaffed hours / week</div></div>
-  `;
-}
 function pendingReviewCount(){
   return state.requests.filter(r=>r.status==="pending").length + state.censusSubmissions.filter(c=>c.status==="pending").length;
 }
 function renderNav(){
   const nv = document.getElementById("tabs");
-  if(state.mode==="employee"){ nv.innerHTML=""; return; }
+  if(state.mode==="employee"){ nv.innerHTML = `<div class="group">Previewing the staff view. Switch back to Manager for scheduling.</div>`; return; }
   const pending = pendingReviewCount();
-  nv.innerHTML = TABS.map(t=>`<button class="${t===activeTab?'active':''}" onclick="setTab('${t}')">${t}${t==="Requests" && pending?`<span class="badge" title="${pending} waiting for review">${pending}</span>`:''}</button>`).join("");
+  nv.innerHTML = TAB_GROUPS.map(([group,tabs])=>`<div class="group">${group}</div>` + tabs.map(t=>
+    `<button class="${t===activeTab?'active':''}" ${t===activeTab?'aria-current="page"':''} onclick="setTab('${t}')"><span>${TAB_LABELS[t]||t}</span>${t==="Requests" && pending?`<span class="badge" title="${pending} waiting for review">${pending}</span>`:''}</button>`).join("")).join("");
 }
 function setTab(t){ activeTab=t; flashMessage=""; autoFillNote=""; render(); }
 
@@ -769,139 +792,259 @@ function renderMain(){
   if(activeTab==="Print") m.innerHTML = printTab();
 }
 
-/* ---- Coverage tab ---- */
+/* ---- Shift board ----
+   One continuous week on a shared time axis: a lane per person with their shifts drawn to scale,
+   and the unit's coverage against the requirement directly underneath, hour for hour. */
+let selShiftId = null;
+let freshIds = new Set(); // shifts added by the most recent auto-fill, marked with a dot
+let autoFillTone = "ok";
+function dayIndex(iso){ return Math.round((Date.parse(iso+"T00:00:00Z") - Date.parse(state.weekStart+"T00:00:00Z"))/86400000); }
+function weekOffset(a){ return dayIndex(a.date)*24 + a.start; } // hours from Monday 12a to the shift's start
+function shiftLabel(a){ return `${fmtHour(a.start)}–${fmtHour(a.start+a.duration)}`; }
+// Head count for each of the week's 168 hours, for the staff matching `filter`.
+function weekCoverage(filter){
+  const cov = new Array(168).fill(0), who = Array.from({length:168}, ()=>[]);
+  state.assignments.forEach(a=>{
+    const off = weekOffset(a);
+    if(off>=168 || off+a.duration<=0) return;
+    const n = nurse(a.nurseId);
+    if(!n || !filter(n)) return;
+    for(let t=Math.max(0,off); t<Math.min(168,off+a.duration); t++){ cov[t]++; who[t].push(n.name); }
+  });
+  return {cov, who};
+}
+function laneHTML(n){
+  const mine = state.assignments.filter(a=>a.nurseId===n.id);
+  const bars = mine.map(a=>{
+    const off = weekOffset(a);
+    if(off>=168 || off+a.duration<=0) return "";
+    const lo = Math.max(0,off), hi = Math.min(168,off+a.duration), len = hi-lo;
+    const night = a.start>=19 || a.start<7;
+    const text = off<0 ? (len>=5 ? `to ${fmtHour(a.start+a.duration)}` : "") : len>=8 ? shiftLabel(a) : len>=4 ? fmtHour(a.start) : "";
+    const cls = `bar ${night?'night':'day'}${off<0?' clip-l':''}${off+a.duration>168?' clip-r':''}${a.id===selShiftId?' sel':''}${freshIds.has(a.id)?' fresh':''}`;
+    return `<button class="${cls}" style="left:calc(${(lo/168*100).toFixed(3)}% + 1px);width:calc(${(len/168*100).toFixed(3)}% - 2px)" title="${esc(n.name)}, ${fmtDayLong(a.date)}, ${shiftLabel(a)} (${a.duration}h)" onclick="event.stopPropagation();selectShift('${a.id}')">${text}</button>`;
+  }).join("");
+  const marks = DAYS.map((d,i)=>{
+    const off = state.requests.find(r=>r.nurseId===n.id && r.date===d && (r.type==="PTO"||r.type==="Off") && r.status!=="denied");
+    if(off) return `<div class="off ${off.status==='pending'?'pending':''}" style="left:calc(${(i/7*100).toFixed(3)}% + 4px);width:calc(${(100/7).toFixed(3)}% - 8px)">${off.type}${off.status==='pending'?' asked':''}</div>`;
+    const want = state.requests.find(r=>r.nurseId===n.id && r.date===d && r.type==="Desired shift" && r.status!=="denied" && r.start!=null);
+    if(want && !mine.some(a=>a.date===d)) return `<div class="off pending" style="left:calc(${((i*24+want.start)/168*100).toFixed(3)}% + 1px);width:calc(${(Math.min(want.duration||12, 168-(i*24+want.start))/168*100).toFixed(3)}% - 2px)">wants ${fmtHour(want.start)}</div>`;
+    return "";
+  }).join("");
+  return `<div class="b-lane add" onclick="laneClick(event,'${n.id}')" title="Click a day to add a shift for ${esc(n.name)}">${marks}${bars}</div>`;
+}
+function boardRow(n){
+  const hrs = weeklyHoursFor(n.id), target = targetHours(n), ot = hrs>state.otThreshold;
+  const lock = nurseShiftType(n);
+  const tags = [n.role, n.fte<1 ? `${n.fte} FTE` : null, lock==="day" ? "days only" : lock==="night" ? "nights only" : null,
+    isNurseClass(n) && !n.cert ? "not certified" : null].filter(Boolean).join(", ");
+  return `<div class="b-row">
+    <div class="b-name"><strong>${esc(n.name)}</strong><small>${esc(tags)}</small></div>
+    ${laneHTML(n)}
+    <div class="b-hrs ${ot?'ot':''}" title="${ot?`${hrs-state.otThreshold}h past the ${state.otThreshold}h overtime threshold`:`${hrs}h scheduled of a ${target}h weekly target`}">
+      <span><b>${hrs}</b> <small>/ ${target}h</small></span>
+      <div class="meter"><i style="width:${target>0?Math.min(100,hrs/target*100):0}%"></i></div>
+    </div>
+  </div>`;
+}
+function coverageRowHTML(label, sub, data, requiredAt, clickable){
+  const cells = data.cov.map((c,t)=>{
+    const d = DAYS[Math.floor(t/24)], h = t%24, req = requiredAt(h);
+    const cls = c===0 && req>0 ? "zero" : c<req ? "short" : c>req ? "over" : "ok";
+    const sel = clickable && selDate===d && selStart!==null && h>=Math.min(selStart,selEnd) && h<=Math.max(selStart,selEnd) ? " sel" : "";
+    return `<div class="cv ${cls}${sel}" title="${fmtDayLong(d)} ${fmtHour(h)}: ${c} on, ${req} required. ${esc(data.who[t].join(", ")||"No one")}" ${clickable?`onclick="tickClick('${d}',${h})"`:""}></div>`;
+  }).join("");
+  const short = data.cov.filter((c,t)=>c<requiredAt(t%24)).length;
+  return `<div class="b-row">
+    <div class="b-name"><strong>${label}</strong><small>${sub}</small></div>
+    <div class="cov-lane">${cells}</div>
+    <div class="b-hrs ${short?'ot':''}"><span><b>${short}</b> <small>h short</small></span></div>
+  </div>`;
+}
+function whyLines(a){
+  const w = a.why, n = nurse(a.nurseId);
+  if(!w || !n) return [];
+  const first = esc(n.name);
+  const out = [`${w.hoursAfter}h scheduled against a ${w.target}h weekly target once the run finished.`];
+  if(w.burden>0) out.push(`Carries ${w.burden.toFixed(2)} burden points for night, weekend or holiday hours. ${first} went into the week ${Math.abs(w.equityDelta).toFixed(2)} ${w.equityDelta<0?"below":"above"} the unit's average equity score.`);
+  if(w.pref==="desired") out.push("Matches an approved shift request for this date.");
+  if(w.pref==="standing") out.push("Matches a stated start-time preference.");
+  if(w.pref==="pattern") out.push("Matches the start time they have been working, though not a stated preference.");
+  if(w.pref==="mismatch") out.push("Misses their stated start preference; load and equity outweighed it.");
+  if(w.soleCert) out.push("The only crisis-certified nurse on during this window.");
+  if(w.overCap) out.push("Crosses the weekly hour cap because nobody else was free. Review this one.");
+  out.push(w.alternatives ? `${w.alternatives} other nurse${w.alternatives===1?"":"s"} could have taken it without breaking a hard rule.` : "Nobody else could take it without breaking a hard rule.");
+  return out;
+}
+function shiftDetailHTML(){
+  const a = state.assignments.find(x=>x.id===selShiftId);
+  const n = a && nurse(a.nurseId);
+  if(!a || !n) return "";
+  const peers = state.nurses.filter(m=>isNurseClass(m)===isNurseClass(n));
+  const why = whyLines(a);
+  return `<div class="inline-form" style="display:block">
+    <div class="row" style="justify-content:space-between"><strong>${esc(n.name)}, ${fmtDayLong(a.date)}, ${shiftLabel(a)} (${a.duration}h)</strong>
+      <button class="icon-btn" onclick="closeShift()">Close</button></div>
+    <div class="row" style="margin-top:10px;align-items:end">
+      <div><label for="sdNurse">Assigned to</label><select id="sdNurse" onchange="editShift('${a.id}','nurseId',this.value)">${peers.map(m=>`<option value="${m.id}" ${m.id===n.id?'selected':''}>${esc(m.name)}</option>`).join("")}</select></div>
+      <div><label for="sdStart">Start</label><select id="sdStart" onchange="editShift('${a.id}','start',Number(this.value))">${Array.from({length:24},(_,h)=>`<option value="${h}" ${h===a.start?'selected':''}>${fmtHour(h)}</option>`).join("")}</select></div>
+      <div><label for="sdDur">Hours</label><input id="sdDur" type="number" min="1" max="16" value="${a.duration}" style="width:70px" onchange="editShift('${a.id}','duration',Number(this.value))"></div>
+      <button class="btn danger" onclick="removeAssignment('${a.id}')">Remove shift</button>
+    </div>
+    ${why.length ? `<h3>Why auto-fill chose ${esc(n.name)}</h3><ul class="why">${why.map(l=>`<li>${l}</li>`).join("")}</ul>` : ""}
+  </div>`;
+}
 function coverageTab(){
-  const stripRows = DAYS.map((d,i)=>{
-    const {cov,who} = coverageForDate(d, n=>n.role!=="Aide");
-    const edges = shiftBoundaryHours(d, n=>n.role!=="Aide");
-    const ticks = cov.map((c,h)=>{
-      const req = requiredForHour(h);
-      let cls = c>=req ? "ok" : "short";
-      if(c===0) cls += " floor-fail";
-      if(edges.has(h)) cls += " shift-edge";
-      if(selDate===d && selStart!==null && h>=Math.min(selStart,selEnd) && h<=Math.max(selStart,selEnd)) cls += " selected";
-      const names = esc(who[h].map(id=>nurse(id)?.name.split(" ")[0]).join(", ") || "no one");
-      return `<div class="tick ${cls}" data-tip="${fmtHour(h)}: ${c} on / ${req} required — ${names}" onclick="tickClick('${d}',${h})"></div>`;
-    }).join("");
-    const holidayTag = isHoliday(d) ? `<br><span class="pill" style="background:var(--amber-soft);color:var(--amber)">Holiday</span>` : "";
-    return `<div class="cov-day"><div class="lbl">${DAY_NAMES[i]}<br><span style="font-family:var(--mono);font-size:10.5px">${d.slice(5)}</span>${holidayTag}</div><div class="cov-ticks">${ticks}</div></div>`;
+  const nurses = state.nurses.filter(isNurseClass), aides = state.nurses.filter(n=>!isNurseClass(n));
+  const nurseCov = weekCoverage(isNurseClass), aideCov = weekCoverage(n=>!isNurseClass(n));
+  const short = nurseCov.cov.filter((c,t)=>c<requiredForHour(t%24)).length;
+  const aideShort = aideCov.cov.filter(c=>c<state.requirement.aideFloor).length;
+  const sched = nurses.reduce((s,n)=>s+weeklyHoursFor(n.id),0), contracted = nurses.reduce((s,n)=>s+targetHours(n),0);
+  const overtime = state.nurses.reduce((s,n)=>s+Math.max(0,weeklyHoursFor(n.id)-state.otThreshold),0);
+  const ledger = currentLedger();
+  const today = todayISO();
+  const head = DAYS.map((d,i)=>{
+    const hol = isHoliday(d);
+    return `<div class="b-day${i>=5?' wkend':''}${hol?' hol':''}${d===today?' today':''}">${DAY_NAMES[i]} ${Number(d.slice(8))}<small>${hol?"holiday":""}</small><i style="left:29.17%">7a</i><i style="left:79.17%">7p</i></div>`;
   }).join("");
-
-  const axis = Array.from({length:24},(_,h)=> h%3===0 ? `<div>${fmtHour(h)}</div>` : `<div></div>`).join("");
-
-  const scheduleRows = state.nurses.map(n=>{
-    const hrs = weeklyHoursFor(n.id);
-    const otTag = hrs>state.otThreshold ? `<span class="pill" style="background:var(--rust-soft);color:var(--rust)">OT +${hrs-state.otThreshold}h</span>` : "";
-    const cells = DAYS.map(d=>{
-      const shifts = state.assignments.filter(a=>a.nurseId===n.id && a.date===d);
-      const chips = shifts.map(a=>{
-        const isNight = a.start>=19 || a.start<7;
-        return `<span class="chip ${isNight?'night':''}">${fmtHour(a.start)}–${fmtHour((a.start+a.duration)%24)}
-          <button onclick="removeAssignment('${a.id}')" title="Remove">✕</button></span>`;
-      }).join("");
-      return `<td class="daycell">${chips}<br><button class="add-shift" onclick="openAddShift('${n.id}','${d}')">+ shift</button></td>`;
-    }).join("");
-    return `<tr><td><strong>${esc(n.name)}</strong><br><span class="pill ${n.role==='Manager'?'mgr':n.role==='Aide'?'aide':'rn'}">${n.role}</span> ${n.fte<1 && n.role!=='Aide'?'<span class="pill pt">PT</span>':''} ${otTag}</td>${cells}</tr>`;
-  }).join("");
-
+  const reqText = `${state.requirement.day} by day, ${state.requirement.night} by night`;
   return `
-    <div class="panel">
-      <h2>Editable weekly schedule</h2>
-      <p class="desc">Every nurse can have a fully custom start time and shift length, nothing is locked to a fixed 7-7 or 9-9 block unless you set it that way. A rust "OT" tag means this nurse is scheduled past ${state.otThreshold} hours this week, using the demonstration’s 1.5x overtime cost assumption on the excess. Adding a shift never blocks on this, it's a flag for you to weigh, not a hard rule.</p>
-      ${weekNavControlHTML()}
-      <div style="overflow-x:auto;">
-        <table><thead><tr><th>Nurse</th>${DAY_NAMES.map((d,i)=>`<th>${d} ${DAYS[i].slice(5)}</th>`).join("")}</tr></thead>
-        <tbody>${scheduleRows}</tbody></table>
-      </div>
-      <div id="addShiftForm"></div>
-      <div class="row" style="margin-top:14px;">
-        <button class="btn" onclick="runAutoFill()">Auto-fill gaps</button>
-        <button class="btn secondary" onclick="exportShiftsFile()">Export shifts (.xlsx)</button>
-      </div>
-      ${autoFillNote ? `<div class="flag warn block" style="margin-top:10px">${autoFillNote}</div>` : ""}
-      <div id="exportResult" style="margin-top:8px"></div>
+    ${flashMessage ? `<div class="flag warn block">${flashMessage}</div>` : ""}
+    <div class="tiles">
+      <div class="tile ${short?'bad':'good'}"><b>${short}</b><span>Hours below the nurse requirement</span></div>
+      <div class="tile"><b>${sched}<small> of ${Math.round(contracted)}h</small></b><span>Nurse hours scheduled against contract</span></div>
+      <div class="tile ${overtime?'bad':''}"><b>${overtime}</b><span>Overtime hours past ${state.otThreshold}</span></div>
+      <div class="tile"><b>${requiredFTE().toFixed(1)}<small> of ${availableFTE().toFixed(1)}</small></b><span>FTE the requirement needs, of FTE rostered</span></div>
+      <div class="tile"><b>±${ledger.sd.toFixed(2)}</b><span>Equity spread across nurses</span></div>
     </div>
-
-    <div class="panel">
-      <h2>Hourly coverage</h2>
-      ${weekNavControlHTML()}
-      <p class="desc">Each tick is one hour. Tap or click a tick to reassign or add coverage there; tap a second tick in the same day to select everything between them (no modifier key needed, works with mouse or finger). Green meets the requirement for that hour; rust is short; outlined rust is zero coverage, a hard floor failure. A dark left edge marks where a shift actually starts or ends. Hover or tap-and-hold a tick to see who's on. Amber "Holiday" tags mark configured holidays, edit the list in Census &amp; FTE.</p>
-      ${stripRows}
-      <div class="hour-axis"><div></div><div class="ha">${axis}</div></div>
-      <div class="legend">
-        <span><span class="swatch" style="background:var(--green);opacity:.55"></span> meets requirement</span>
-        <span><span class="swatch" style="background:var(--rust)"></span> below requirement</span>
-        <span><span class="swatch" style="background:var(--rust);box-shadow:0 0 0 1.5px var(--rust) inset"></span> zero coverage (floor violation)</span>
-      </div>
-      <div id="hourEditor"></div>
-      <div class="row" style="margin-top:14px;">
-        <div><label>Day band required (7a–7p)</label><input type="number" min="0" value="${state.requirement.day}" style="width:70px" onchange="setReq('day',this.value)"></div>
-        <div><label>Night band required (7p–7a)</label><input type="number" min="0" value="${state.requirement.night}" style="width:70px" onchange="setReq('night',this.value)"></div>
-        <div><label>Absolute floor, any hour</label><input type="number" min="1" value="${state.requirement.floor}" style="width:70px" onchange="setReq('floor',this.value)"></div>
-        <div><label>Aide floor, always on</label><input type="number" min="1" value="${state.requirement.aideFloor}" style="width:70px" onchange="setReq('aideFloor',this.value)"></div>
-      </div>
+    <div class="actions">
+      <button class="btn" onclick="runAutoFill()">Auto-fill gaps</button>
+      ${confirmingClear
+        ? `<span class="flag bad" style="margin:0">Remove every nurse shift this week?</span><button class="btn danger" onclick="confirmClearYes()">Clear week</button><button class="btn secondary" onclick="confirmClearNo()">Keep shifts</button>`
+        : `<button class="btn secondary" onclick="clearWeek()">Clear week</button>`}
+      <div class="spacer"></div>
+      <button class="btn secondary" onclick="exportShiftsFile()">Download shifts (CSV)</button>
     </div>
+    ${autoFillNote ? `<div class="flag ${autoFillTone} block">${autoFillNote}</div>` : ""}
+    <div class="board"><div class="board-inner">
+      <div class="b-row head"><div class="b-name"><small>${weekLabel()}</small></div><div class="b-days">${head}</div><div class="b-hrs"><small>Hours of weekly target</small></div></div>
+      <div class="b-row group">Nurses and managers</div>
+      ${nurses.map(boardRow).join("") || `<div class="empty">No nurses on the roster yet. Add them in Roster.</div>`}
+      ${coverageRowHTML("Nurses on duty", `needs ${reqText}`, nurseCov, requiredForHour, true)}
+      <div class="b-row group">Aides, who pick their own shifts</div>
+      ${aides.map(boardRow).join("")}
+      ${coverageRowHTML("Aides on duty", `needs ${state.requirement.aideFloor} at all times`, aideCov, ()=>state.requirement.aideFloor, true)}
+    </div></div>
+    <div class="legend">
+      <span><span class="swatch" style="background:var(--day-soft);box-shadow:inset 0 0 0 1px var(--day-line)"></span> day shift</span>
+      <span><span class="swatch" style="background:var(--night)"></span> night shift</span>
+      <span><span class="swatch" style="background:repeating-linear-gradient(135deg,var(--border) 0 3px,transparent 3px 8px)"></span> approved time off</span>
+      <span><span class="swatch" style="border:1px dashed var(--ink-soft)"></span> request waiting or wanted shift</span>
+      <span><span class="swatch" style="background:var(--ok-mid)"></span> meets requirement</span>
+      <span><span class="swatch" style="background:var(--ok)"></span> above it</span>
+      <span><span class="swatch" style="background:var(--alert);opacity:.55"></span> short</span>
+      <span><span class="swatch" style="background:var(--alert)"></span> nobody on</span>
+    </div>
+    <p class="desc" style="margin-top:10px">Click an empty part of a lane to add a shift, a shift to change it, or an hour of coverage to see who is on. Shaded columns are night hours.</p>
+    <div id="boardDetail">${shiftDetailHTML()}<div id="addShiftForm"></div><div id="hourEditor"></div></div>
+    <div id="exportResult" style="margin-top:8px"></div>
 
-    <div class="panel">
-      <h2>Auto-fill gaps</h2>
-      <p class="desc">A rule-based heuristic, not a real optimizer. It only adds shifts to close shortfalls, it never changes or removes anything you've already scheduled, and it never touches aide coverage (aides self-schedule).</p>
-      <ul class="desc" style="margin:0 0 10px 18px;padding:0;list-style:disc;">
-        <li>Checks every hour of each day/night band, not just the start, so a shorter shift that leaves a gap partway through still gets caught.</li>
-        <li>Closes one gap at a time with a standard-length shift (8h if the gap is narrow, 12h if it spans more of the band) sized and placed to cover just that gap, instead of always stacking a full 12-hour shift from the band's start, which used to overstaff the band's easier hours.</li>
-        <li>Only considers nurses who are free: not already on shift, not on approved PTO, rest-compliant (10+ hours since their last shift), under a hard 60-hour weekly cap (only crossed if every eligible option for that specific gap is already past it, so a gap never goes unfilled over it, flagged in the summary when it happens), and not locked out of this band by a hard "Day only" / "Night only" shift-type setting in Roster (a day-only nurse is never even considered for a night gap, full stop, not just deprioritized).</li>
-        <li>Among those, ranks by: fatigue first (anyone already on a 3rd+ consecutive working day goes last, not excluded, so a gap still gets filled if they're the only option); then fewest hours already scheduled this week relative to their own FTE (a 0.5 FTE nurse at 20hrs ranks as "full" right alongside a 1.0 FTE nurse at 40hrs), the main lever for actually leveling out the load instead of the same well-matched few climbing into OT while others sit idle; then, for a night-band gap, fewest nights already carried (year-to-date plus this run), to rotate who takes nights rather than leaving it to chance; then one combined "does this suit them" tier — an approved Desired-shift request for this exact date beats a pattern they've actually worked the last 4 weeks, which beats a standing stated preference, which beats no signal at all; then lowest equity score (least burden carried so far). There's no manager-coverage rule — a shift doesn't need a manager on it, managers are ranked the same as anyone else.</li>
-        <li>Swaps in a certified nurse for the gap it's filling if no one already covering that window is certified.</li>
-        <li>Cleanup pass after the fill: looks for pairs of shifts it just added that would be better swapped between the two nurses holding them, same total coverage, better FTE-balance and preference match overall. Only touches shifts from this run, never a hand-placed one, and only accepts a swap that doesn't break shift-type lock, PTO, or rest rules for either nurse.</li>
-      </ul>
+    <div class="panel" style="margin-top:16px">
+      <h2>Coverage requirement</h2>
+      <p class="desc">How many nurses the unit needs on at each hour. Auto-fill closes gaps against these numbers and the coverage rows above are colored by them.</p>
       <div class="row">
-        <button class="btn" onclick="runAutoFill()">Auto-fill gaps</button>
-        ${confirmingClear
-          ? `<span class="flag bad">Clear all shifts this week?</span><button class="btn danger" onclick="confirmClearYes()">Yes, clear</button><button class="btn secondary" onclick="confirmClearNo()">Cancel</button>`
-          : `<button class="btn secondary" onclick="clearWeek()">Clear week</button>`}
+        <div><label for="rqDay">Nurses by day, 7a to 7p</label><input id="rqDay" type="number" min="0" value="${state.requirement.day}" style="width:84px" onchange="setReq('day',this.value)"></div>
+        <div><label for="rqNight">Nurses by night, 7p to 7a</label><input id="rqNight" type="number" min="0" value="${state.requirement.night}" style="width:84px" onchange="setReq('night',this.value)"></div>
+        <div><label for="rqFloor">Never fewer than</label><input id="rqFloor" type="number" min="1" value="${state.requirement.floor}" style="width:84px" onchange="setReq('floor',this.value)"></div>
+        <div><label for="rqAide">Aides on at all times</label><input id="rqAide" type="number" min="0" value="${state.requirement.aideFloor}" style="width:84px" onchange="setReq('aideFloor',this.value)"></div>
       </div>
-      ${autoFillNote ? `<div class="flag warn block" style="margin-top:10px">${autoFillNote}</div>` : ""}
+      <details class="how">
+        <summary>How auto-fill decides</summary>
+        <ul>
+          <li>It only adds nurse shifts where the unit is short. It never moves or removes a shift you placed, and it never schedules aides.</li>
+          <li>Six rules are never bent: approved time off, ${state.rules.limits.minRestHours} hours of rest between shifts, no overlapping shifts, a nurse's days-only or nights-only setting, one manager on at a time, and a ${state.rules.limits.weeklyCapHours}-hour weekly cap. The cap alone gives way when nobody else can cover, and the summary says so.</li>
+          <li>Among nurses who pass those rules, each gap goes to whoever raises a single cost the least. The cost adds up how unevenly hours are spread relative to FTE, hours past target and into overtime, how far apart equity scores would end up, missed start preferences, more than ${state.rules.limits.maxConsecutiveDays} days in a row, quick day-to-night turnarounds, and hours with nobody certified on.</li>
+          <li>Approved shift requests are placed before anything else and stay put.</li>
+          <li>Holiday, weekend and night shifts are placed next, while everyone's week is still open, so the hardest shifts go to the nurses who have carried the least.</li>
+          <li>Afterward it keeps trying to hand a shift to someone else, or swap two, and keeps any change that lowers the cost. Click any shift it placed to read why that nurse got it.</li>
+          <li>The weights behind all of this are on the Equity and rules page.</li>
+        </ul>
+      </details>
     </div>
   `;
 }
-function setReq(k,v){ snapshot(); state.requirement[k]=Number(v); render(); }
-function removeAssignment(id){ snapshot(); state.assignments = state.assignments.filter(a=>a.id!==id); render(); }
+function setReq(k,v){ snapshot(); state.requirement[k]=Math.max(0,Number(v)||0); render(); }
+function removeAssignment(id){ snapshot(); state.assignments = state.assignments.filter(a=>a.id!==id); if(selShiftId===id) selShiftId=null; render(); }
 function clearWeek(){ confirmingClear=true; render(); }
-function confirmClearYes(){ snapshot(); state.assignments=[]; confirmingClear=false; render(); }
+function confirmClearYes(){
+  snapshot();
+  // Only this week's nurse shifts. History stays (it feeds equity), and aides keep the shifts they picked.
+  state.assignments = state.assignments.filter(a=>!(DAYS.includes(a.date) && isNurseClass(nurse(a.nurseId)||{role:"Aide"})));
+  confirmingClear=false; selShiftId=null; render();
+}
 function confirmClearNo(){ confirmingClear=false; render(); }
+function selectShift(id){ selShiftId = selShiftId===id ? null : id; selDate=null; pickingRange=false; render(); }
+function closeShift(){ selShiftId=null; render(); }
+function editShift(id, field, value){
+  const a = state.assignments.find(x=>x.id===id); if(!a) return;
+  if(field==="duration" && !(value>=1 && value<=16)) { render(); return; }
+  snapshot();
+  a[field] = value;
+  delete a.why; // no longer the placement auto-fill reasoned about
+  const n = nurse(a.nurseId), notes = [];
+  if(n && approvedPTO(n.id,a.date)) notes.push(`${esc(n.name)} has approved time off on ${fmtDayLong(a.date)}`);
+  const viol = n && restViolation(n.id,a.date,a.start,a.duration,a.id);
+  if(viol==="overlap") notes.push("this overlaps another of their shifts");
+  if(viol==="rest") notes.push(`this leaves under ${state.rules.limits.minRestHours} hours of rest next to another shift`);
+  if(n?.role==="Manager" && managerOverlapsAt(a.date,a.start,a.duration,a.id)) notes.push("another manager is already on then");
+  flashMessage = notes.length ? `Saved, but check it: ${notes.join("; ")}.` : "";
+  render();
+}
+function laneClick(ev, nurseId){
+  const rect = ev.currentTarget.getBoundingClientRect();
+  const t = Math.max(0, Math.min(167.99, (ev.clientX-rect.left)/rect.width*168));
+  const hour = t%24;
+  openAddShift(nurseId, DAYS[Math.floor(t/24)], hour>=7 && hour<19 ? 7 : 19);
+}
 
-function openAddShift(nurseId,date){
+function openAddShift(nurseId,date,start){
+  selShiftId=null; selDate=null; pickingRange=false; render();
   const box = document.getElementById("addShiftForm");
+  if(!box) return;
+  const st = start==null ? 7 : start;
   box.innerHTML = `
     <div class="inline-form">
-      <div><label>Nurse</label><div style="padding:6px 0;font-weight:600">${esc(nurse(nurseId).name)} — ${date}</div></div>
-      <div><label>Start time</label><select id="asStart">${Array.from({length:24},(_,h)=>`<option value="${h}">${fmtHour(h)}</option>`).join("")}</select></div>
-      <div><label>Duration (hrs)</label><input type="number" id="asDur" value="12" min="1" max="16" style="width:60px"></div>
+      <div><label>New shift</label><div style="padding:6px 0;font-weight:650">${esc(nurse(nurseId).name)}, ${fmtDayLong(date)}</div></div>
+      <div><label for="asStart">Start</label><select id="asStart">${Array.from({length:24},(_,h)=>`<option value="${h}" ${h===st?'selected':''}>${fmtHour(h)}</option>`).join("")}</select></div>
+      <div><label for="asDur">Hours</label><input type="number" id="asDur" value="12" min="1" max="16" style="width:70px"></div>
       <button class="btn" onclick="confirmAddShift('${nurseId}','${date}')">Add shift</button>
       <button class="btn secondary" onclick="document.getElementById('addShiftForm').innerHTML=''">Cancel</button>
-      <div id="asWarn"></div>
+      <div id="asWarn" style="flex-basis:100%"></div>
     </div>`;
-  box.scrollIntoView({behavior:"smooth", block:"center"});
+  box.scrollIntoView({behavior:"smooth", block:"nearest"});
 }
 function confirmAddShift(nurseId,date){
   const start = Number(document.getElementById("asStart").value);
   const dur = Number(document.getElementById("asDur").value);
-  if(approvedPTO(nurseId,date)){ document.getElementById("asWarn").innerHTML = `<span class="flag bad">Blocked: approved PTO or Off this date</span>`; return; }
+  const warn = document.getElementById("asWarn");
+  if(approvedPTO(nurseId,date)){ warn.innerHTML = `<span class="flag bad">Not added. They have approved time off that day.</span>`; return; }
   const viol = restViolation(nurseId,date,start,dur);
-  if(viol==="overlap"){ document.getElementById("asWarn").innerHTML = `<span class="flag bad">Overlaps an existing shift for this nurse</span>`; return; }
-  if(viol==="rest"){ document.getElementById("asWarn").innerHTML = `<span class="flag warn">Under 10hrs rest from an adjacent shift.</span> <button class="btn secondary" onclick="forceAdd('${nurseId}','${date}',${start},${dur})">Add anyway</button>`; return; }
-  if(nurse(nurseId)?.role==="Manager" && managerOverlapsAt(date,start,dur,null)){ document.getElementById("asWarn").innerHTML = `<span class="flag warn">Another Manager is already scheduled during this window — the unit's rule is never two Managers on the floor at once.</span> <button class="btn secondary" onclick="forceAdd('${nurseId}','${date}',${start},${dur})">Add anyway</button>`; return; }
-  snapshot();
-  state.assignments.push({id:"a"+Math.random().toString(36).slice(2), nurseId, date, start, duration:dur});
-  document.getElementById("addShiftForm").innerHTML=""; render();
+  if(viol==="overlap"){ warn.innerHTML = `<span class="flag bad">Not added. It overlaps another of their shifts.</span>`; return; }
+  if(viol==="rest"){ warn.innerHTML = `<span class="flag warn">This leaves under ${state.rules.limits.minRestHours} hours of rest next to another shift.</span> <button class="btn secondary" onclick="forceAdd('${nurseId}','${date}',${start},${dur})">Add anyway</button>`; return; }
+  if(nurse(nurseId)?.role==="Manager" && managerOverlapsAt(date,start,dur,null)){ warn.innerHTML = `<span class="flag warn">Another manager is already on during this window.</span> <button class="btn secondary" onclick="forceAdd('${nurseId}','${date}',${start},${dur})">Add anyway</button>`; return; }
+  forceAdd(nurseId,date,start,dur);
 }
 function forceAdd(nurseId,date,start,dur){
   snapshot();
-  state.assignments.push({id:"a"+Math.random().toString(36).slice(2), nurseId, date, start, duration:dur});
-  document.getElementById("addShiftForm").innerHTML=""; render();
+  const id = "a"+Math.random().toString(36).slice(2);
+  state.assignments.push({id, nurseId, date, start, duration:dur});
+  selShiftId = id;
+  render();
 }
 
-/* ---- click-to-edit coverage tick, supports a shift-click range (does not touch equity fields) ---- */
+/* ---- click an hour of coverage to see who is on; a second click in the same day selects a range ---- */
 function tickClick(date, hour){
+  selShiftId = null;
   if(pickingRange && selDate===date && selStart!==null){
     selEnd = hour;
     pickingRange = false;
@@ -912,8 +1055,10 @@ function tickClick(date, hour){
   render();
   openHourEditor();
 }
+function closeHourEditor(){ selDate=null; pickingRange=false; render(); }
 function openHourEditor(){
-  if(selDate===null) return;
+  const box = document.getElementById("hourEditor");
+  if(selDate===null || !box) return;
   const lo = Math.min(selStart,selEnd), hi = Math.max(selStart,selEnd);
   const covering = state.assignments.filter(a=>{
     const occ = occupiedByDate(a)[selDate];
@@ -921,35 +1066,32 @@ function openHourEditor(){
   });
   const rows = covering.map(a=>`
     <div class="row" style="margin-bottom:6px">
-      <span style="font-family:var(--mono)">${fmtHour(a.start)}–${fmtHour((a.start+a.duration)%24)}</span>
-      <select onchange="reassignHour('${a.id}',this.value)">
+      <span style="min-width:74px;font-weight:650">${shiftLabel(a)}</span>
+      <select aria-label="Assigned to" onchange="reassignHour('${a.id}',this.value)">
         ${state.nurses.map(n=>`<option value="${n.id}" ${n.id===a.nurseId?'selected':''}>${esc(n.name)}</option>`).join("")}
       </select>
-      <button class="icon-btn" onclick="removeAssignment('${a.id}'); openHourEditor()" title="Remove">✕ remove</button>
-    </div>`).join("") || `<p class="empty" style="text-align:left;padding:4px 0">No one currently covers ${lo===hi?'this hour':'this range'}.</p>`;
-
-  const rangeLabel = lo===hi ? `${selDate}, ${fmtHour(lo)}` : `${selDate}, ${fmtHour(lo)}–${fmtHour(hi+1)} (${hi-lo+1} hrs selected)`;
-
-  document.getElementById("hourEditor").innerHTML = `
+      <button class="icon-btn" onclick="removeAssignment('${a.id}'); openHourEditor()">Remove</button>
+    </div>`).join("") || `<p class="empty" style="text-align:left;padding:4px 0">No one covers ${lo===hi?'this hour':'this range'} yet.</p>`;
+  const rangeLabel = lo===hi ? `${fmtDayLong(selDate)}, ${fmtHour(lo)}` : `${fmtDayLong(selDate)}, ${fmtHour(lo)} to ${fmtHour(hi+1)} (${hi-lo+1} hours)`;
+  box.innerHTML = `
     <div class="inline-form" style="flex-direction:column;align-items:stretch">
-      <strong>${rangeLabel}</strong>
+      <div class="row" style="justify-content:space-between"><strong>${rangeLabel}</strong><button class="icon-btn" onclick="closeHourEditor()">Close</button></div>
       ${rows}
-      <div class="row" style="margin-top:8px">
-        <div><label>Add coverage, nurse</label><select id="heNurse">${state.nurses.map(n=>`<option value="${n.id}">${esc(n.name)}</option>`).join("")}</select></div>
-        <div><label>Start</label><select id="heStart">${Array.from({length:24},(_,h)=>`<option value="${h}" ${h===lo?'selected':''}>${fmtHour(h)}</option>`).join("")}</select></div>
-        <div><label>Duration (hrs)</label><input type="number" id="heDur" value="${hi-lo+1}" min="1" max="16" style="width:60px"></div>
-        <button class="btn" onclick="addHourCoverage()">Add</button>
-        <button class="btn secondary" onclick="selDate=null; pickingRange=false; document.getElementById('hourEditor').innerHTML=''; render()">Close</button>
+      <div class="row" style="margin-top:8px;align-items:end">
+        <div><label for="heNurse">Add coverage</label><select id="heNurse">${state.nurses.map(n=>`<option value="${n.id}">${esc(n.name)}</option>`).join("")}</select></div>
+        <div><label for="heStart">Start</label><select id="heStart">${Array.from({length:24},(_,h)=>`<option value="${h}" ${h===lo?'selected':''}>${fmtHour(h)}</option>`).join("")}</select></div>
+        <div><label for="heDur">Hours</label><input type="number" id="heDur" value="${hi-lo+1}" min="1" max="16" style="width:70px"></div>
+        <button class="btn" onclick="addHourCoverage()">Add coverage</button>
       </div>
-      <p class="foot-note" style="margin-top:6px">Tap another tick in this day to extend the range. Changes here only affect the schedule. They don't change anyone's equity score.</p>
+      <p class="foot-note" style="margin-top:6px">Click another hour in the same day to stretch the selection.</p>
     </div>`;
 }
 function reassignHour(assignmentId, newNurseId){
   snapshot();
   const a = state.assignments.find(x=>x.id===assignmentId);
-  a.nurseId = newNurseId;
+  a.nurseId = newNurseId; delete a.why;
   const n = nurse(newNurseId);
-  if(n?.role==="Manager" && managerOverlapsAt(a.date,a.start,a.duration,a.id)) flashMessage = `Heads up: another Manager is already on during that window — this now puts two Managers on the floor at once.`;
+  if(n?.role==="Manager" && managerOverlapsAt(a.date,a.start,a.duration,a.id)) flashMessage = `Another manager is already on during that window, so two managers are now on at once.`;
   render(); openHourEditor();
 }
 function addHourCoverage(){
@@ -959,192 +1101,51 @@ function addHourCoverage(){
   snapshot();
   const newId = "a"+Math.random().toString(36).slice(2);
   state.assignments.push({id:newId, nurseId, date:selDate, start, duration:dur});
-  if(nurse(nurseId)?.role==="Manager" && managerOverlapsAt(selDate,start,dur,newId)) flashMessage = `Heads up: another Manager is already on during that window — this now puts two Managers on the floor at once.`;
+  if(nurse(nurseId)?.role==="Manager" && managerOverlapsAt(selDate,start,dur,newId)) flashMessage = `Another manager is already on during that window, so two managers are now on at once.`;
   render(); openHourEditor();
 }
 
-async function exportShiftsFile(){
+function exportShiftsFile(){
   const box = document.getElementById("exportResult");
-  if(typeof claude==="undefined"){ box.innerHTML = `<span class="flag bad">File downloads aren't available outside Claude's viewer. Use the Print tab's Grid or List format and print to PDF instead.</span>`; return; }
-  let downloads;
-  try{ downloads = await claude.use("downloads"); } catch(e){ downloads = null; }
-  if(!downloads){ box.innerHTML = `<span class="flag bad">File downloads aren't available in this viewer.</span>`; return; }
-  box.innerHTML = `<span class="flag warn">Preparing file…</span>`;
-  if(!(await ensureXLSX())){ box.innerHTML = `<span class="flag bad">Couldn't load the spreadsheet library, check your connection and try again.</span>`; return; }
   const rows = [];
   DAYS.forEach((d,i)=>{
     state.assignments.filter(a=>a.date===d).sort((a,b)=>a.start-b.start).forEach(a=>{
       const n = nurse(a.nurseId);
       if(!n) return;
-      rows.push({
-        Date: d, Day: DAY_NAMES[i], Nurse: n.name, Role: n.role,
-        Start: fmtHour(a.start), End: fmtHour((a.start+a.duration)%24), "Duration (hrs)": a.duration,
-        Night: (a.start>=19||a.start<7) ? "Y":"", Weekend: isWeekend(d) ? "Y":"", Holiday: isHoliday(d) ? "Y":"",
-      });
+      rows.push([d, DAY_NAMES[i], n.name, n.role, fmtHour(a.start), fmtHour(a.start+a.duration), a.duration,
+        (a.start>=19||a.start<7) ? "Y":"", isWeekend(d) ? "Y":"", isHoliday(d) ? "Y":""]);
     });
   });
-  if(!rows.length){ box.innerHTML = `<span class="flag warn">No shifts scheduled this week to export.</span>`; return; }
-  const ws = XLSX.utils.json_to_sheet(rows);
-  const wb = XLSX.utils.book_new();
-  XLSX.utils.book_append_sheet(wb, ws, "Shifts");
-  const wbout = XLSX.write(wb, {bookType:"xlsx", type:"array"});
-  try{
-    await downloads.save({ filename: `empath-shifts-${state.weekStart}.xlsx`, data: new Blob([wbout]) });
-    box.innerHTML = `<span class="flag ok">Saved.</span>`;
-  } catch(err){
-    box.innerHTML = `<span class="flag bad">${err.code==='declined' ? 'Save cancelled.' : 'Export failed: '+err.message}</span>`;
-  }
+  if(!rows.length){ box.innerHTML = `<span class="flag warn">Nothing is scheduled this week yet.</span>`; return; }
+  const cell = v => /[",\n]/.test(String(v)) ? `"${String(v).replace(/"/g,'""')}"` : String(v);
+  const csv = [["data_type","date","day","name","role","start","end","hours","night","weekend","holiday"], ...rows.map(r=>["SYNTHETIC_DEMO_SHIFT",...r])].map(r=>r.map(cell).join(",")).join("\n");
+  const url = URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8"}));
+  const link = document.createElement("a"); link.href = url; link.download = `empath-demo-shifts-${state.weekStart}.csv`; link.click();
+  setTimeout(()=>URL.revokeObjectURL(url),1000);
+  box.innerHTML = `<span class="flag ok">Downloaded ${rows.length} shifts.</span>`;
 }
 
-/* ---- Auto-fill heuristic ---- */
+/* ---- Auto-fill: the rules and the search live in scheduling.js; this only applies the result ---- */
 function shortHoursInWeek(){
-  let s=0;
-  DAYS.forEach(dt=>{ const c=coverageForDate(dt, n=>n.role!=="Aide").cov; for(let h=0;h<24;h++) if(c[h]<requiredForHour(h)) s++; });
-  return s;
-}
-// Consecutive calendar days with any shift, counting backward from (but not including) `date`.
-// Used as a soft fatigue tie-break: capping consecutive 12-hour shifts at 3 before a rest day is
-// standard shift-scheduling guidance (ANA/NIOSH fatigue-management recommendations), so a nurse
-// already on day 3+ gets ranked behind anyone equally eligible but less stacked, without ever being
-// excluded outright, auto-fill still has to close the gap from whoever's actually available.
-function consecutiveDaysWorked(nurseId, date){
-  let n = 0, cur = date;
-  while(true){
-    cur = addDays(cur, -1);
-    if(state.assignments.some(a=>a.nurseId===nurseId && a.date===cur)) n++; else break;
-  }
-  return n;
+  return weekCoverage(isNurseClass).cov.filter((c,t)=>c<requiredForHour(t%24)).length;
 }
 function runAutoFill(){
   snapshot();
-  const bands = [{start:7,label:"day"},{start:19,label:"night"}];
-  const shortBefore = shortHoursInWeek();
-  // Monday's early-morning hours (12a-7a) are covered by a shift that starts the Sunday night before,
-  // which sits just outside the week on screen. Plan that night band too, counting only the hours that land in this week.
-  const plan = [{d:addDays(DAYS[0],-1), b:bands[1], weekOnly:true}];
-  DAYS.forEach(d=>bands.forEach(b=>plan.push({d,b,weekOnly:false})));
-  let added = 0, addedBefore = 0, uncoverable = 0, capOverridden = 0;
-  const addedIds = []; // this run's new assignment ids, scope for the repair pass below
-  const nightsThisRun = {}; // nurseId -> night-band shifts added so far in this run, for fair-rotation ranking below
-  // Hard safety ceiling on top of the OT threshold's soft tie-break: without this, a nurse who keeps
-  // winning the ranking (best preference match, fewest hours *before* this run started, etc.) can get
-  // picked for gap after gap in the same run and end up stacked to 70+ hours in one week. 60h/week is
-  // a standard outer bound in shift-scheduling fatigue guidance; it's enforced here as a filter, with a
-  // fallback to override it only when literally nobody else is free, so a gap never silently goes
-  // unfilled because of it.
-  const HARD_WEEKLY_CAP = 60;
-  plan.forEach(({d,b,weekOnly})=>{
-    // The band's 12 real (date,hour) cells, trimmed to this week when weekOnly is set. Built once;
-    // coverage within it is re-read live on every pass below so a shift just added in this band
-    // counts immediately, instead of computing one peak shortfall up front and blanket-filling it.
-    const cells = [];
-    for(let h=0; h<12; h++){
-      const hour = (b.start+h)%24;
-      const dayOffset = Math.floor((b.start+h)/24);
-      const checkDate = dayOffset===0 ? d : addDays(d, dayOffset);
-      if(weekOnly && !DAYS.includes(checkDate)) continue;
-      cells.push({hour, date:checkDate});
-    }
-    if(!cells.length) return;
-    const deficitAt = c => requiredForHour(c.hour) - coverageForDate(c.date, n=>n.role!=="Aide").cov[c.hour];
-
-    // Close one gap at a time until the band is fully covered or nobody's left to cover it with.
-    for(let guard=0; guard<24; guard++){
-      let worstIdx = -1, worstDeficit = 0;
-      cells.forEach((c,i)=>{ const def = deficitAt(c); if(def>worstDeficit){ worstDeficit = def; worstIdx = i; } });
-      if(worstIdx===-1) break; // band fully covered
-
-      // Grow outward from the worst hour across the contiguous run of still-short hours, so the new
-      // shift is sized to the actual gap instead of always spanning the whole band.
-      let lo = worstIdx, hi = worstIdx;
-      while(lo>0 && deficitAt(cells[lo-1])>0) lo--;
-      while(hi<cells.length-1 && deficitAt(cells[hi+1])>0) hi++;
-      const gapLen = hi-lo+1;
-      // Use a standard 8-hour shift when the gap is narrow; fall back to a full 12-hour shift (from
-      // the band's start) when it spans more than that. Either way the shift stays inside this band's
-      // cells so it never overstaffs hours that are already covered — the main tradeoff with always
-      // using a single full-length shift from the band's start.
-      const span = Math.min(gapLen<=8 ? 8 : 12, cells.length);
-      const startIdx = Math.max(0, Math.min(lo, cells.length-span));
-      const startCell = cells[startIdx];
-
-      let eligible = state.nurses.filter(n=>{
-        if(n.role==="Aide") return false; // aides self-schedule, auto-fill doesn't touch their coverage
-        const st = nurseShiftType(n);
-        if(st!=="any" && st!==b.label) return false; // hard day-only / night-only lock
-        if(n.role==="Manager" && managerOverlapsAt(startCell.date, startCell.hour, span, null)) return false; // never two Managers on the floor at once
-        if(approvedPTO(n.id, startCell.date)) return false;
-        if(restViolation(n.id, startCell.date, startCell.hour, span)) return false; // also catches overlap with an existing shift
-        return true;
-      });
-      if(!eligible.length){ uncoverable++; break; } // nobody left who can take this gap, stop and let the summary report it
-
-      const underCap = eligible.filter(n=>weeklyHoursFor(n.id)+span<=HARD_WEEKLY_CAP);
-      if(underCap.length) eligible = underCap;
-      else capOverridden++; // every remaining option would cross 60h/week — fill it anyway rather than leave the gap open
-
-      eligible.sort((a,c)=>{
-        const consA = consecutiveDaysWorked(a.id, startCell.date)>=3 ? 1:0, consC = consecutiveDaysWorked(c.id, startCell.date)>=3 ? 1:0;
-        if(consA!==consC) return consA-consC; // fatigue guard: 3-in-a-row goes last, never excluded outright
-        // Lowest fraction of a full FTE load already scheduled this week is the PRIMARY ranking
-        // lever, ahead of preference. Preference-first (the old order) let anyone whose preferred
-        // start matched a band keep winning gap after gap as their hours climbed into OT, while
-        // someone whose preference didn't match sat at zero all week even with nothing else
-        // scheduled — exactly backwards for fair distribution. Load-ratio-first means hours level
-        // out relative to each nurse's own appointed FTE before anyone's preference tips the
-        // balance — a 0.5 FTE nurse at 20hrs (their full expected load) ranks as "full" right
-        // alongside a 1.0 FTE nurse at 40hrs, instead of still looking "under-worked" by raw hours
-        // and absorbing gaps a full-timer should be getting. FTE is read live off the current
-        // roster every run, so changing someone's FTE in Roster changes who gets picked next time.
-        const fteA = a.fte>0 ? a.fte : 0.1, fteC = c.fte>0 ? c.fte : 0.1;
-        const loadA = weeklyHoursFor(a.id)/(fteA*state.otThreshold), loadC = weeklyHoursFor(c.id)/(fteC*state.otThreshold);
-        if(loadA!==loadC) return loadA-loadC;
-        // Among nurses at the same hours, a night-band gap still rotates by who's carried the fewest
-        // nights (YTD plus whatever this run has already handed them) before preference.
-        if(b.label==="night"){
-          const nightsA = (a.nightsYTD||0)+(nightsThisRun[a.id]||0), nightsC = (c.nightsYTD||0)+(nightsThisRun[c.id]||0);
-          if(nightsA!==nightsC) return nightsA-nightsC;
-        }
-        // Everything about "does this start time suit this nurse" collapses into one ranked tier
-        // (0=best): an approved one-off Desired-shift request for this exact date beats a standing
-        // weekly pattern, which beats a standing stated preference, which beats no signal at all.
-        // All three compare against startCell.hour, the actual computed start of THIS gap (e.g. 1p
-        // for an 8h gap inside the day band), not b.start, the band's fixed 7a/7p anchor — comparing
-        // to the band anchor meant a mid-day preference (9a, 11a, 1p) could never win a tiebreak no
-        // matter how good a match it was for this specific gap.
-        const tierA = shiftPreferenceTier(a, startCell.date, startCell.hour), tierC = shiftPreferenceTier(c, startCell.date, startCell.hour);
-        if(tierA!==tierC) return tierA-tierC;
-        return equityScore(a)-equityScore(c);
-      });
-
-      let pick = eligible[0];
-      // If nobody already covering this specific window is certified, prefer a certified nurse for it.
-      const onDuty = new Set();
-      cells.slice(startIdx, startIdx+span).forEach(c=>{ coverageForDate(c.date, n=>n.role!=="Aide").who[c.hour].forEach(id=>onDuty.add(id)); });
-      const blockCertified = [...onDuty].some(id=>nurse(id)?.cert) || pick.cert;
-      if(!blockCertified){
-        const certPick = eligible.find(n=>n.cert);
-        if(certPick) pick = certPick;
-      }
-
-      const newId = "a"+Math.random().toString(36).slice(2);
-      state.assignments.push({id:newId, nurseId:pick.id, date:startCell.date, start:startCell.hour, duration:span});
-      addedIds.push(newId);
-      added++; if(weekOnly) addedBefore++;
-      if(b.label==="night") nightsThisRun[pick.id] = (nightsThisRun[pick.id]||0)+1;
-    }
-  });
-  const swapped = addedIds.length>1 ? repairPass(addedIds) : 0;
-  const shortAfter = shortHoursInWeek();
-  const hrs = n=>`${n} hour${n===1?"":"s"}`;
-  autoFillNote = (added
-      ? `Auto-fill added ${added} shift${added===1?"":"s"}${addedBefore?` (${addedBefore} of them start the Sunday night before this week, to cover Monday's early hours)`:""}, taking short hours from ${shortBefore} to ${shortAfter}.${swapped?` A cleanup pass then swapped ${swapped} pair${swapped===1?"":"s"} of those shifts between nurses to improve overall balance, same total coverage.`:""} `
-      : `Auto-fill had nothing it could add. `)
-    + (shortAfter
-      ? `${hrs(shortAfter)} still below requirement: nobody is free for them (approved time off, rest rules, or already on shift). Add coverage by hand, or lower the requirement. `
-      : `Every nurse hour this week now meets the requirement. `)
-    + (capOverridden ? `${capOverridden} shift${capOverridden===1?"":"s"} had to cross the 60h/week safety cap anyway, because every eligible nurse for that gap was already past it. Check those by hand. ` : "")
-    + `Aide coverage isn't touched by auto-fill.`;
+  const r = EmPATHScheduling.autoFill({...engineInput(), idPrefix:"af"+Date.now().toString(36)+"-"});
+  state.assignments.push(...r.added);
+  freshIds = new Set(r.added.map(a=>a.id));
+  selShiftId = null;
+  const plural = (n,word)=>`${n} ${word}${n===1?"":"s"}`;
+  const parts = [];
+  if(r.added.length) parts.push(`Added ${plural(r.added.length,"shift")}, taking hours below requirement from ${r.shortBefore} to ${r.shortAfter}.`);
+  else if(!r.shortBefore) parts.push("Nothing to add. Every hour already meets the nurse requirement.");
+  else parts.push("Nothing could be added.");
+  if(r.moves) parts.push(`${plural(r.moves,"follow-up move")} then evened out the result.`);
+  if(r.shortAfter) parts.push(`${plural(r.shortAfter,"hour")} still short because nobody is free for them under the hard rules. Add coverage by hand or lower the requirement.`);
+  if(r.capOverrides) parts.push(`${plural(r.capOverrides,"shift")} had to cross the ${state.rules.limits.weeklyCapHours}-hour weekly cap. Review those first.`);
+  if(r.added.length) parts.push("New shifts carry a dot. Click one to see why that nurse got it.");
+  autoFillNote = parts.join(" ");
+  autoFillTone = r.shortAfter || r.capOverrides ? "warn" : "ok";
   render();
 }
 
@@ -1155,7 +1156,7 @@ function censusTab(){
     const actualDay = avgStaffForBand(d, 7, 12);
     const actualNight = avgStaffForBand(d, 19, 12);
     return `<tr>
-      <td>${DAY_NAMES[i]} ${d.slice(5)}</td>
+      <td>${fmtDayLong(d)}</td>
       <td><input type="number" min="0" value="${c.day}" style="width:60px" onchange="setCensus('${d}','day',this.value)"></td>
       <td>${actualDay.toFixed(1)}</td>
       <td><input type="number" min="0" value="${c.night}" style="width:60px" onchange="setCensus('${d}','night',this.value)"></td>
@@ -1173,26 +1174,26 @@ function censusTab(){
   return `
     ${flashMessage ? `<div class="flag warn block">${flashMessage}</div>` : ""}
     <div class="panel">
-      <h2>Manager census entry</h2>
-      <p class="desc">Enter patient census directly here, day and night, for any week — type a number and it saves immediately, no approval step. Use the navigator to reach past or future weeks. This is separate from the staff-submitted census in Requests, which still needs manager review before it counts.</p>
+      <h2>Census for the week</h2>
+      <p class="desc">Record how many patients were on the unit each day and night. Numbers save as you type. Counts sent in by staff wait in Requests until you approve them.</p>
       ${weekNavControlHTML()}
       <div class="row">
-        <div><label>Target ratio (nurse : patients)</label>
+        <div><label>Patients per nurse</label>
           <div class="row" style="gap:4px">1 : <input type="number" min="1" step="0.5" value="${state.ratioTarget}" style="width:60px" onchange="setRatioTarget(this.value)"></div>
         </div>
       </div>
-      <div style="overflow-x:auto;"><table style="margin-top:10px"><thead><tr><th>Day</th><th>Day census</th><th>Actual staff on</th><th>Night census</th><th>Actual staff on</th></tr></thead>
+      <div style="overflow-x:auto;"><table style="margin-top:10px"><thead><tr><th>Date</th><th>Day census</th><th>Nurses on, average</th><th>Night census</th><th>Nurses on, average</th></tr></thead>
       <tbody>${rows}</tbody></table></div>
       <div class="row" style="margin-top:14px; gap:26px">
-        <div class="stat"><div class="n">${availFTE.toFixed(1)}</div><div class="l">Available FTE (roster)</div></div>
-        <div class="stat"><div class="n">${reqFTE.toFixed(1)}</div><div class="l">FTE from Coverage requirement (your policy floor)</div></div>
-        <div class="stat ${censusFTE>availFTE?'warn':'ok'}"><div class="n">${censusFTE.toFixed(1)}</div><div class="l">FTE the recorded census would have needed</div></div>
+        <div class="stat"><div class="n">${availFTE.toFixed(1)}</div><div class="l">FTE on the roster</div></div>
+        <div class="stat"><div class="n">${reqFTE.toFixed(1)}</div><div class="l">FTE the coverage requirement needs</div></div>
+        <div class="stat ${censusFTE>availFTE?'warn':'ok'}"><div class="n">${censusFTE.toFixed(1)}</div><div class="l">FTE this census would have needed</div></div>
       </div>
-      <p class="foot-note">"Actual staff on" is the real average headcount scheduled during that band, computed from your actual assignments, not a formula guess. Put next to the census you record, this is the evidence: if census was consistently high while actual staff stayed flat, that's the argument for more FTE, made with your own real numbers instead of a hypothetical.</p>
+      <p class="foot-note">Nurses on is the average head count scheduled in that half of the day. Set beside the census, it shows whether staffing moved when the unit filled up.</p>
     </div>
 
     <div class="panel">
-      <h2>Import census/FTE from a spreadsheet</h2>
+      <h2>Import census or FTE from a spreadsheet</h2>
       <p class="desc">Upload a .xlsx or .csv with a <strong>Date</strong> column, plus any of <strong>Day census</strong>, <strong>Night census</strong>, or <strong>FTE</strong> (column names are matched loosely, "Date", "day census", "Night", "FTE" all work). Rows with an FTE figure are used directly for that date's actual-FTE number instead of computing it from schedule data, since backdated weeks before this tool existed have no assignment history to compute from. This parses entirely in your browser, the file never leaves your machine.</p>
       <div class="row">
         <input type="file" accept=".xlsx,.xls,.csv" onchange="handleSpreadsheetUpload(this)">
@@ -1221,17 +1222,17 @@ function censusTab(){
       <h2>Overtime and holiday rules</h2>
       <p class="desc">This demonstration assumes a Monday-start workweek, a configurable overtime threshold, and a 1.5x cost multiplier. Night/weekend and holiday differentials stack in the estimate. These are editable planning assumptions, not a statement of hospital policy or applicable law.</p>
       <div class="row">
-        <div><label>Overtime threshold (hrs/week)</label><input type="number" min="1" value="${state.otThreshold}" style="width:80px" onchange="setOtThreshold(this.value)"></div>
+        <div><label>Overtime starts after, hours a week</label><input type="number" min="1" value="${state.otThreshold}" style="width:80px" onchange="setOtThreshold(this.value)"></div>
       </div>
       <div class="row" style="margin-top:12px; align-items:flex-start">
         <div>
-          <label>Configured holidays</label>
-          ${state.holidays.length ? state.holidays.sort().map(h=>`<div class="row" style="margin-bottom:4px"><span style="font-family:var(--mono)">${h}</span><button class="icon-btn" onclick="removeHoliday('${h}')">✕ remove</button></div>`).join("") : `<p class="empty">No holidays configured yet.</p>`}
+          <label>Holidays</label>
+          ${state.holidays.length ? state.holidays.sort().map(h=>`<div class="row" style="margin-bottom:4px"><span style="min-width:150px">${fmtDayLong(h)}, ${h.slice(0,4)}</span><button class="icon-btn" onclick="removeHoliday('${h}')">Remove</button></div>`).join("") : `<p class="empty">No holidays configured yet.</p>`}
         </div>
       </div>
       <div class="inline-form">
         <div><label>Add holiday date</label><input type="date" id="newHolidayDate"></div>
-        <button class="btn secondary" onclick="addHoliday()">Add</button>
+        <button class="btn secondary" onclick="addHoliday()">Add holiday</button>
       </div>
     </div>`;
 }
@@ -1292,13 +1293,13 @@ function parseHourLabel(v){
   const s = String(v).trim().toLowerCase();
   let m = s.match(/^(\d{1,2})\s*(a|am|p|pm)$/);
   if(m){ let h = Number(m[1])%12; if(m[2][0]==='p') h += 12; return h; }
-  // "3:30p" / "3:30 pm" — colon time WITH an am/pm suffix. Used to fall through to the next
+  // "3:30p" / "3:30 pm", colon time WITH an am/pm suffix. Used to fall through to the next
   // pattern, which reads the hour digit and silently drops both the minutes AND the am/pm, so
-  // "3:30p" (3:30pm) came back as 3 (3am) — a 12-hour, not just 30-minute, error. Round to the
+  // "3:30p" (3:30pm) came back as 3 (3am), a 12-hour, not just 30-minute, error. Round to the
   // nearest whole hour instead of truncating, so :30 and later rounds up rather than always down.
   m = s.match(/^(\d{1,2}):(\d{2})\s*(a|am|p|pm)$/);
   if(m){ let h = Number(m[1])%12; if(m[3][0]==='p') h += 12; const mins = Number(m[2]); return mins>=30 ? (h+1)%24 : h; }
-  // Bare "H:MM", no am/pm — ambiguous 24h-ish input; keep the previous hour-truncating behavior
+  // Bare "H:MM", no am/pm, ambiguous 24h-ish input; keep the previous hour-truncating behavior
   // (can't safely round using minutes without knowing which half of the day this is).
   m = s.match(/^(\d{1,2}):(\d{2})/);
   if(m) return Number(m[1])%24;
@@ -1392,7 +1393,7 @@ function downscaleImageToJPEGBase64(file, maxDim=1600, quality=0.82){
   });
 }
 // Reads and matches the shifts in ONE photo file against the current roster, without touching
-// pendingImageImport or flashMessage itself — handleScheduleImageUpload calls this once per file
+// pendingImageImport or flashMessage itself, handleScheduleImageUpload calls this once per file
 // and merges the results, so multiple photos land in a single combined preview.
 async function readScheduleImageFile(file, label){
   if(DEMO_MODE) return {candidates:[],notes:["Photo import is unavailable in this public demonstration."]};
@@ -1406,7 +1407,7 @@ async function readScheduleImageFile(file, label){
     // body.error is a generic one-liner ("The vision model call failed."); body.detail, when present,
     // is the actual error text from the upstream API call (bad key, unknown model, rate limit, etc.)
     // and used to be dropped on the floor here, leaving no way to tell those causes apart.
-    const msg = body.detail ? `${body.error || "couldn't read that photo"} — ${String(body.detail).slice(0,300)}` : (body.error || "couldn't read that photo");
+    const msg = body.detail ? `${body.error || "couldn't read that photo"}, ${String(body.detail).slice(0,300)}` : (body.error || "couldn't read that photo");
     return { candidates:[], notes:[`${label}: ${msg}`] };
   }
   const shifts = Array.isArray(body.shifts) ? body.shifts : [];
@@ -1515,7 +1516,7 @@ function discardImageImport(){ pendingImageImport = null; flashMessage = ""; ren
    reachable from wherever the manager is working. The manager asks a question or describes a
    change in plain English, the server calls a model which replies and, only when actually
    proposing a change, a small set of typed actions. Chat history is intentionally NOT part of
-   state (not in dataFields(), never saved/synced) — it's a per-browser scratchpad, same reasoning
+   state (not in dataFields(), never saved/synced), it's a per-browser scratchpad, same reasoning
    as why Undo history isn't persisted either. Every action goes through the same confirm-before-
    commit shape as photo import: nothing touches the real schedule until the manager clicks Apply
    on that specific message. ---- */
@@ -1533,7 +1534,7 @@ function buildChatContext(){
     weekStart: state.weekStart, weekLabel: weekLabel(),
     requirement: state.requirement, otThreshold: state.otThreshold, ratioTarget: state.ratioTarget,
     holidays: state.holidays,
-    nurses: state.nurses.map(n=>({ name:n.name, role:n.role, fte:n.fte, cert:n.cert, shiftType:nurseShiftType(n), preferredStarts:nursePrefs(n).map(fmtHour), nightsYTD:n.nightsYTD, weekendsYTD:n.weekendsYTD, holidaysYTD:n.holidaysYTD, hoursThisWeek:weeklyHoursFor(n.id) })),
+    nurses: state.nurses.map(n=>({ name:n.name, role:n.role, fte:n.fte, cert:n.cert, shiftType:nurseShiftType(n), preferredStarts:nursePrefs(n).map(fmtHour), hoursThisWeek:weeklyHoursFor(n.id) })),
     thisWeekShifts: DAYS.flatMap(d=>state.assignments.filter(a=>a.date===d).map(a=>({ nurse:nurse(a.nurseId)?.name||"?", date:d, start:fmtHour(a.start), end:fmtHour((a.start+a.duration)%24), hours:a.duration }))),
     pendingRequests: state.requests.filter(r=>r.status==="pending").map(r=>({ nurse:nurse(r.nurseId)?.name||"?", date:r.date, type:r.type })),
     approvedTimeOffThisWeek: state.requests.filter(r=>r.status==="approved" && (r.type==="PTO"||r.type==="Off") && DAYS.includes(r.date)).map(r=>({ nurse:nurse(r.nurseId)?.name||"?", date:r.date, type:r.type })),
@@ -1560,7 +1561,7 @@ async function sendChatMessage(){
     });
     const body = await res.json();
     if(!res.ok){
-      const msg = body.detail ? `${body.error || "Something went wrong talking to the assistant."} — ${String(body.detail).slice(0,300)}` : (body.error || "Something went wrong talking to the assistant.");
+      const msg = body.detail ? `${body.error || "Something went wrong talking to the assistant."}, ${String(body.detail).slice(0,300)}` : (body.error || "Something went wrong talking to the assistant.");
       chatLog.push({role:"assistant", text: msg});
     } else {
       chatLog.push({role:"assistant", text: body.reply || "(no reply)", actions: Array.isArray(body.actions)?body.actions:[]});
@@ -1575,7 +1576,7 @@ function chatKeydown(ev){
   if(ev.key==="Enter" && !ev.shiftKey){ ev.preventDefault(); sendChatMessage(); }
 }
 // Resolves one proposed action against the CURRENT live state (not the state the model saw, which
-// may be stale by the time the manager clicks Apply) — returns a human-readable label plus whether
+// may be stale by the time the manager clicks Apply), returns a human-readable label plus whether
 // it's actually safe to apply.
 function resolveChatAction(a){
   const findNurse = name=>{
@@ -1590,8 +1591,8 @@ function resolveChatAction(a){
     const start = Number(a.start), dur = Number(a.duration)||12;
     if(!a.date || isNaN(start)) return {ok:false, label:`Add shift for ${esc(n.name)}: missing date or start time`};
     let warn = "";
-    if(approvedPTO(n.id, a.date)) warn = " — blocked: approved time off that day";
-    else { const v = restViolation(n.id, a.date, start, dur); if(v==="overlap") warn=" — blocked: overlaps an existing shift"; else if(v==="rest") warn=" — warning: under 10hrs rest from an adjacent shift"; }
+    if(approvedPTO(n.id, a.date)) warn = ", blocked: approved time off that day";
+    else { const v = restViolation(n.id, a.date, start, dur); if(v==="overlap") warn=", blocked: overlaps an existing shift"; else if(v==="rest") warn=", warning: under 10hrs rest from an adjacent shift"; }
     return { ok: !warn.includes("blocked"), label:`Add shift: ${esc(n.name)}, ${a.date} ${fmtHour(start)}–${fmtHour((start+dur)%24)}${warn}`,
       apply:()=>{ state.assignments.push({id:"a"+Math.random().toString(36).slice(2), nurseId:n.id, date:a.date, start, duration:dur}); } };
   }
@@ -1664,7 +1665,7 @@ function toggleChatWidget(){ chatOpen = !chatOpen; flashMessage=""; render(); }
 function closeChatWidget(){ chatOpen = false; render(); }
 function chatPanelBodyHTML(){
   if(persistMode!=="server"){
-    return `<p class="desc" style="padding:14px 4px">Needs the Fly.io backend (it calls a model server-side, the same way photo import does). Not available on this copy — ${persistMode==="cloud"?"inside Claude's own viewer":persistMode==="local"?"opened standalone, no backend":"not connected"}.</p>`;
+    return `<p class="desc" style="padding:14px 4px">Needs the Fly.io backend (it calls a model server-side, the same way photo import does). Not available on this copy, ${persistMode==="cloud"?"inside Claude's own viewer":persistMode==="local"?"opened standalone, no backend":"not connected"}.</p>`;
   }
   const bubbles = chatLog.map((m,i)=>{
     if(m.role==="user"){
@@ -1684,7 +1685,7 @@ function chatPanelBodyHTML(){
     return `<div class="chat-msg chat-assistant"><div class="chat-bubble">${esc(m.text)}</div>${actionsHTML}</div>`;
   }).join("") || `<p class="desc" style="padding:14px 4px">Ask about the schedule ("who's working Saturday night"), or describe a change ("give Demo Nurse 06 Friday off", "Demo Nurse 07 needs Oct 10–24 off"). Nothing changes until you review and apply it.</p>`;
   return `
-    <p class="desc" style="margin:0 0 8px">Talk to it like a coworker: ask questions, or describe what you want different. It proposes changes for you to review, nothing touches the real schedule until you hit Apply. It can add or remove shifts, mark someone off for a date range, update FTE, or correct a census number — for anything else (adding a nurse, changing role/cert) use the Roster tab directly.</p>
+    <p class="desc" style="margin:0 0 8px">Talk to it like a coworker: ask questions, or describe what you want different. It proposes changes for you to review, nothing touches the real schedule until you hit Apply. It can add or remove shifts, mark someone off for a date range, update FTE, or correct a census number, for anything else (adding a nurse, changing role/cert) use the Roster tab directly.</p>
     <div id="chatLogBox" style="max-height:340px;overflow-y:auto;border:1px solid var(--border);border-radius:10px;padding:10px;background:var(--panel-soft,transparent)">${bubbles}</div>
     <div class="row" style="margin-top:10px;align-items:flex-start">
       <textarea id="chatInput" rows="2" style="flex:1;resize:vertical" placeholder="e.g. Demo Nurse 07 needs Oct 10 through Oct 24 off" onkeydown="chatKeydown(event)" ${chatBusy?'disabled':''}></textarea>
@@ -1735,7 +1736,7 @@ function applySuggestedRequirement(){
 
 /* ---- small inline SVG line chart, no external library ---- */
 function lineChartSVG(series, xLabels, opts={}){
-  const W=620,H=170,padL=36,padR=10,padT=10,padB=22;
+  const W=620,H=170,padL=36,padR=22,padT=10,padB=22;
   const allVals = series.flatMap(s=>s.values).concat(opts.band?[opts.band[0],opts.band[1]]:[]).concat(Number.isFinite(opts.ref)?[opts.ref]:[]);
   const min = opts.min!==undefined?opts.min:Math.min(0,...allVals);
   const max = opts.max!==undefined?opts.max:Math.max(...allVals)*1.15;
@@ -1745,11 +1746,11 @@ function lineChartSVG(series, xLabels, opts={}){
   let bandRect = "";
   if(opts.band){
     const y1=y(opts.band[1]), y2=y(opts.band[0]);
-    bandRect = `<rect x="${padL}" y="${y1.toFixed(1)}" width="${(W-padL-padR)}" height="${(y2-y1).toFixed(1)}" fill="#8C6FC9" opacity="0.10"/>`;
+    bandRect = `<rect x="${padL}" y="${y1.toFixed(1)}" width="${(W-padL-padR)}" height="${(y2-y1).toFixed(1)}" fill="var(--accent)" opacity="0.12"/>`;
   }
   let refLine = "";
   if(opts.ref!==undefined){
-    refLine = `<line x1="${padL}" x2="${W-padR}" y1="${y(opts.ref).toFixed(1)}" y2="${y(opts.ref).toFixed(1)}" stroke="#B5502E" stroke-width="1.5" stroke-dasharray="4,3"/>`;
+    refLine = `<line x1="${padL}" x2="${W-padR}" y1="${y(opts.ref).toFixed(1)}" y2="${y(opts.ref).toFixed(1)}" stroke="var(--alert)" stroke-width="1.5" stroke-dasharray="4,3"/>`;
   }
   const lines = series.map(s=>{
     const pts = s.values.map((v,i)=>`${x(i).toFixed(1)},${y(v).toFixed(1)}`).join(" ");
@@ -1757,9 +1758,9 @@ function lineChartSVG(series, xLabels, opts={}){
     return `<polyline points="${pts}" fill="none" stroke="${s.color}" stroke-width="2"/>${dots}`;
   }).join("");
   const step = Math.ceil(n/7)||1;
-  const xAxisLabels = xLabels.map((l,i)=> i%step===0 ? `<text x="${x(i).toFixed(1)}" y="${H-6}" font-size="9" fill="#5B6672" text-anchor="middle">${l}</text>` : "").join("");
-  const yTicks = [min, (min+max)/2, max].map(v=>`<text x="${padL-6}" y="${(y(v)+3).toFixed(1)}" font-size="9" fill="#5B6672" text-anchor="end">${v.toFixed(1)}</text><line x1="${padL}" x2="${W-padR}" y1="${y(v).toFixed(1)}" y2="${y(v).toFixed(1)}" stroke="#EAEDEE" stroke-width="1"/>`).join("");
-  return `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;font-family:var(--mono)">${bandRect}${yTicks}${refLine}${lines}${xAxisLabels}</svg>`;
+  const xAxisLabels = xLabels.map((l,i)=> i%step===0 ? `<text x="${x(i).toFixed(1)}" y="${H-6}" font-size="9" fill="var(--ink-soft)" text-anchor="middle">${l}</text>` : "").join("");
+  const yTicks = [min, (min+max)/2, max].map(v=>`<text x="${padL-6}" y="${(y(v)+3).toFixed(1)}" font-size="9" fill="var(--ink-soft)" text-anchor="end">${v.toFixed(1)}</text><line x1="${padL}" x2="${W-padR}" y1="${y(v).toFixed(1)}" y2="${y(v).toFixed(1)}" stroke="var(--border-soft)" stroke-width="1"/>`).join("");
+  return `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;max-height:340px">${bandRect}${yTicks}${refLine}${lines}${xAxisLabels}</svg>`;
 }
 function reqFTEFromCensus(dayC,nightC,ratio){
   return (Math.max(1,Math.ceil(dayC/ratio))*12*7 + Math.max(1,Math.ceil(nightC/ratio))*12*7)/36;
@@ -1785,7 +1786,7 @@ function avgManualFTE(dates){
 function censusBuckets(mode){
   return EmPATHAnalytics.censusPeriods(state.census,mode).map(b=>{
     const manual=avgManualFTE(b.dates);
-    const label=mode==='month'?new Date(b.key+'-01T00:00:00').toLocaleString('en-US',{month:'short',year:'2-digit'}):b.key.slice(5);
+    const label=mode==='month'?new Date(b.key+'-01T00:00:00').toLocaleString('en-US',{month:'short',year:'2-digit'}):fmtDay(b.key);
     return {...b,label,actualFTE:manual!=null?manual:actualFTEForRange(b.dates),fromImport:manual!=null};
   });
 }
@@ -1825,13 +1826,13 @@ function trendsTab(){
       ${weekNavControlHTML()}
       <p class="desc">The shaded range uses illustrative ratios of one nurse per six or four occupants. These are scenario assumptions, not clinical staffing recommendations, legal requirements, or validated EmPATH benchmarks.</p>
       ${notEnoughData ? `<p class="empty">Only ${buckets.length} ${state.censusViewMode==='month'?'month':'week'}${buckets.length===1?'':'s'} of recorded census so far, not enough to show a real trend yet. Keep recording census in the Census &amp; FTE tab, this fills in over time.</p>` : lineChartSVG(
-        [{name:"Actual FTE scheduled",color:"#8C6FC9",values:actualSeries}],
+        [{name:"Actual FTE scheduled",color:"var(--accent)",values:actualSeries}],
         labels, {band:[bandLow,bandHigh], ref:availFTE}
       )}
       <div class="legend">
-        <span><span class="swatch" style="background:#8C6FC9"></span> Actual FTE scheduled</span>
+        <span><span class="swatch" style="background:var(--accent)"></span> Actual FTE scheduled</span>
         <span>- - - Available FTE (current roster capacity: ${availFTE.toFixed(1)})</span>
-        <span><span class="swatch" style="background:#8C6FC9;opacity:.3"></span> Illustrative 1:6 to 1:4 scenario envelope</span>
+        <span><span class="swatch" style="background:var(--accent);opacity:.3"></span> Illustrative 1:6 to 1:4 scenario envelope</span>
       </div>
       <p class="foot-note">Use the scenarios to explore the calculation. Synthetic results cannot establish actual staffing needs.</p>
     </div>
@@ -1840,12 +1841,12 @@ function trendsTab(){
       <h2>Patient census over time</h2>
       <p class="desc">Synthetic census from the demonstration schedule; capacity is an illustrative 12 spaces.</p>
       ${notEnoughData ? `<p class="empty">Not enough recorded weeks yet to chart a trend.</p>` : lineChartSVG(
-        [{name:"Day census",color:"#3C7A4E",values:censusDaySeries},{name:"Night census",color:"#B8892B",values:censusNightSeries}],
+        [{name:"Day census",color:"var(--day)",values:censusDaySeries},{name:"Night census",color:"var(--night)",values:censusNightSeries}],
         labels, {max:12}
       )}
       <div class="legend">
-        <span><span class="swatch" style="background:#3C7A4E"></span> Avg day census</span>
-        <span><span class="swatch" style="background:#B8892B"></span> Avg night census</span>
+        <span><span class="swatch" style="background:var(--day)"></span> Avg day census</span>
+        <span><span class="swatch" style="background:var(--night)"></span> Avg night census</span>
         <span style="color:var(--ink-soft)">Unit capacity ceiling: 12</span>
       </div>
     </div>
@@ -1869,10 +1870,10 @@ function trendsTab(){
         <div class="stat"><div class="n">$${state.budget.weeklyTarget.toFixed ? state.budget.weeklyTarget.toFixed(0) : state.budget.weeklyTarget}</div><div class="l">Weekly budget target</div></div>
         <div class="stat ${laborVariance>0?'warn':'ok'}"><div class="n">${laborVariance>0?'+':''}$${laborVariance.toFixed(0)}</div><div class="l">Variance</div></div>
       </div>
-      ${notEnoughData ? `<p class="empty">Not enough recorded weeks yet to chart a labor cost trend.</p>` : lineChartSVG([{name:"Labor cost",color:"#B5502E",values:laborSeries}], labels)}
+      ${notEnoughData ? `<p class="empty">Not enough recorded weeks yet to chart a labor cost trend.</p>` : lineChartSVG([{name:"Labor cost",color:"var(--alert)",values:laborSeries}], labels)}
       <p class="desc">${buckets.map(b=>`${b.label}: budget $${(state.budget.weeklyTarget*b.dates.length/7).toFixed(0)}`).join(" · ")}</p>
       <div class="legend">
-        <span><span class="swatch" style="background:#B5502E"></span> Labor cost</span>
+        <span><span class="swatch" style="background:var(--alert)"></span> Labor cost</span>
         <span>Compare each period with its prorated budget below.</span>
       </div>
       <p class="foot-note">Every point here is computed from demonstration shifts in that ${state.censusViewMode==='month'?'month':'week'}, including stacked night/weekend and holiday differentials and 1.5x overtime past ${state.otThreshold} hours. It still doesn't include benefits load or agency/travel nurse rates, both of which would push a real hospital's true labor cost higher than this.</p>
@@ -1885,30 +1886,30 @@ function setBudget(field,val){ snapshot(); state.budget[field]=Number(val); rend
 function rosterTab(){
   const rows = state.nurses.map(n=>`
     <tr>
-      <td><input type="text" value="${n.name}" style="width:120px" onchange="updateNurse('${n.id}','name',this.value)"></td>
+      <td><input type="text" value="${n.name}" style="width:170px" aria-label="Name" onchange="updateNurse('${n.id}','name',this.value)"></td>
       <td><select onchange="updateNurse('${n.id}','role',this.value)">${["RN","MHRN","Manager","Aide","Other"].map(r=>`<option ${n.role===r?'selected':''}>${r}</option>`).join("")}</select></td>
       <td><input type="number" step="0.1" min="0" max="1" value="${n.fte}" style="width:60px" onchange="updateNurse('${n.id}','fte',Number(this.value))"></td>
       <td><input type="checkbox" ${n.cert?'checked':''} onchange="updateNurse('${n.id}','cert',this.checked)"></td>
-      <td><select onchange="updateNurse('${n.id}','shiftType',this.value)" title="Hard lock — excludes this nurse from the other band entirely in auto-fill">
-        <option value="any" ${nurseShiftType(n)==='any'?'selected':''}>Any</option>
-        <option value="day" ${nurseShiftType(n)==='day'?'selected':''}>Day only</option>
-        <option value="night" ${nurseShiftType(n)==='night'?'selected':''}>Night only</option>
+      <td><select onchange="updateNurse('${n.id}','shiftType',this.value)" title="Hard lock, excludes this nurse from the other band entirely in auto-fill">
+        <option value="any" ${nurseShiftType(n)==='any'?'selected':''}>Either</option>
+        <option value="day" ${nurseShiftType(n)==='day'?'selected':''}>Days only</option>
+        <option value="night" ${nurseShiftType(n)==='night'?'selected':''}>Nights only</option>
       </select></td>
-      <td><div style="display:flex;flex-wrap:wrap;gap:4px;max-width:200px">${[7,9,11,13,19,21,23].map(h=>`<label style="font-size:11px;display:inline-flex;align-items:center;gap:2px;border:1px solid var(--border);border-radius:4px;padding:1px 5px;cursor:pointer;white-space:nowrap"><input type="checkbox" style="margin:0" ${nursePrefs(n).includes(h)?'checked':''} onchange="toggleNursePref('${n.id}',${h})">${fmtHour(h)}</label>`).join("")}</div></td>
-      <td>${weeklyHoursFor(n.id)} hrs</td>
+      <td><div style="display:flex;flex-wrap:wrap;gap:4px;max-width:330px">${[7,9,11,13,19,21,23].map(h=>`<label style="font-size:12px;display:inline-flex;align-items:center;gap:3px;border:1px solid var(--border);border-radius:6px;padding:2px 6px;cursor:pointer;white-space:nowrap;margin:0;color:var(--ink)"><input type="checkbox" style="margin:0" ${nursePrefs(n).includes(h)?'checked':''} onchange="toggleNursePref('${n.id}',${h})">${fmtHour(h)}</label>`).join("")}</div></td>
+      <td class="num">${weeklyHoursFor(n.id)} <span style="color:var(--ink-soft)">/ ${targetHours(n)}h</span></td>
       <td>${confirmingRemoveId===n.id
-        ? `<button class="btn danger" style="padding:3px 7px;font-size:11px" onclick="confirmRemoveYes('${n.id}')">Confirm</button> <button class="btn secondary" style="padding:3px 7px;font-size:11px" onclick="confirmRemoveNo()">Cancel</button>`
-        : `<button class="icon-btn" onclick="removeNurse('${n.id}')" title="Remove nurse">✕ remove</button>`}</td>
+        ? `<button class="btn danger" style="padding:3px 9px" onclick="confirmRemoveYes('${n.id}')">Remove</button> <button class="btn secondary" style="padding:3px 9px" onclick="confirmRemoveNo()">Keep</button>`
+        : `<button class="icon-btn" onclick="removeNurse('${n.id}')" >Remove</button>`}</td>
     </tr>`).join("");
   return `
     <div class="panel">
       <h2>Roster</h2>
-      <p class="desc">Cert = crisis-intervention certified. "Shift type" is a hard lock, day-only/night-only nurses are never even considered for the other band in auto-fill. Preferred start is a soft signal, a tiebreak the auto-fill engine weighs, not a lock. Neither one ever blocks the manual schedule, you can override any assignment directly. Aides are excluded from auto-fill entirely, since they self-schedule, these fields are just notes for you on their row.</p>
+      <p class="desc">Days-only and nights-only are hard rules: auto-fill never offers that person the other half of the day. Preferred starts are soft, weighed against fairness. Neither stops you placing a shift by hand. FTE sets each person's weekly hour target and their fair share of hard shifts.</p>
       <div style="overflow-x:auto;">
-      <table><thead><tr><th>Name</th><th>Role</th><th>FTE</th><th>Cert</th><th>Shift type</th><th>Preferred start</th><th>Hrs this wk</th><th></th></tr></thead>
+      <table><thead><tr><th>Name</th><th>Role</th><th>FTE</th><th>Crisis certified</th><th>Days or nights</th><th>Preferred starts</th><th class="num">Hours this week</th><th></th></tr></thead>
       <tbody>${rows}</tbody></table>
       </div>
-      <div class="row" style="margin-top:12px;"><button class="btn secondary" onclick="addNurse()">+ Add nurse</button></div>
+      <div class="row" style="margin-top:12px;"><button class="btn secondary" onclick="addNurse()">Add a staff member</button></div>
     </div>`;
 }
 function updateNurse(id,field,val){ snapshot(); nurse(id)[field]=val; render(); }
@@ -1928,7 +1929,7 @@ function confirmRemoveNo(){ confirmingRemoveId=null; render(); }
 function addNurse(){
   snapshot();
   const id="n"+Math.random().toString(36).slice(2);
-  state.nurses.push({id,name:"New nurse",role:"RN",fte:1.0,cert:false,shiftType:"any",prefs:[7],nightsYTD:0,weekendsYTD:0,holidaysYTD:0,calloffs:0,ptoHonored:0,ptoDenied:0,prefHonored:0,prefDenied:0});
+  state.nurses.push({id,name:"New nurse",role:"RN",fte:1.0,cert:false,shiftType:"any",prefs:[7],carryIn:0,calloffs:0});
   render();
 }
 
@@ -1939,13 +1940,13 @@ function requestsTab(){
   const rows = sortedReqs.map(r=>`
     <tr>
       <td>${esc(nurse(r.nurseId)?.name || "—")}</td>
-      <td>${r.date}</td>
+      <td>${fmtDayLong(r.date)}</td>
       <td>${esc(reqLabel(r))}</td>
       <td>${r.note ? esc(r.note) : `<span style="color:var(--ink-soft)">—</span>`}</td>
       <td><span class="pill ${r.status}">${r.status}</span></td>
       <td>${r.status==="pending" ? `
-          <button class="icon-btn" style="color:var(--green)" onclick="setReqStatus('${r.id}','approved')">✓ approve</button>
-          <button class="icon-btn" style="color:var(--rust)" onclick="setReqStatus('${r.id}','denied')">✕ deny</button>` : "—"}</td>
+          <button class="btn secondary" style="padding:3px 10px" onclick="setReqStatus('${r.id}','approved')">Approve</button>
+          <button class="btn secondary" style="padding:3px 10px" onclick="setReqStatus('${r.id}','denied')">Deny</button>` : ""}</td>
     </tr>`).join("") || `<tr><td colspan="6" class="empty">No requests yet.</td></tr>`;
 
   const cOrder = {pending:0, approved:1, rejected:2};
@@ -1963,7 +1964,7 @@ function requestsTab(){
       ? `<input type="number" min="0" value="${s[field]==null?"":s[field]}" style="width:56px" onchange="editCensusSub('${s.id}','${field}',this.value)">`
       : (s[field]==null ? `<span style="color:var(--ink-soft)">—</span>` : s[field]);
     return `<tr>
-      <td>${s.date}</td>
+      <td>${fmtDayLong(s.date)}</td>
       <td>${esc(n?n.name:"—")}</td>
       <td>${shifts}</td>
       <td>${cell("day")}</td>
@@ -1971,18 +1972,18 @@ function requestsTab(){
       <td>${s.note ? esc(s.note) : `<span style="color:var(--ink-soft)">—</span>`}${flags.map(f=>`<div class="flag warn" style="display:block;margin-top:4px">${f}</div>`).join("")}</td>
       <td><span class="pill ${statusClass(s.status)}">${s.status}</span></td>
       <td>${s.status==="pending" ? `
-          <button class="icon-btn" style="color:var(--green)" onclick="approveCensus('${s.id}')">✓ approve</button>
-          <button class="icon-btn" style="color:var(--rust)" onclick="rejectCensus('${s.id}')">✕ reject</button>` : "—"}</td>
+          <button class="btn secondary" style="padding:3px 10px" onclick="approveCensus('${s.id}')">Approve</button>
+          <button class="btn secondary" style="padding:3px 10px" onclick="rejectCensus('${s.id}')">Reject</button>` : ""}</td>
     </tr>`;
   }).join("") || `<tr><td colspan="8" class="empty">No census submissions yet. Staff send these from the Employee portal, for days they worked.</td></tr>`;
 
   const nurseOpts = state.nurses.map(n=>`<option value="${n.id}">${esc(n.name)}</option>`).join("");
-  const dateOpts = DAYS.map(d=>`<option value="${d}">${d}</option>`).join("");
+  const dateOpts = DAYS.map(d=>`<option value="${d}">${fmtDayLong(d)}</option>`).join("");
   return `
     ${flashMessage ? `<div class="flag warn block">${flashMessage}</div>` : ""}
     <div class="panel">
       <h2>Staff requests</h2>
-      <p class="desc">Staff send these from the calendar in the Employee portal, and you can log one for them below. Approving PTO or Off removes any shift that nurse already has that day and stops them being scheduled, and both count toward their equity score (PTO carries more weight). A desired shift is informational: it counts toward equity but never puts anyone on the schedule, you build around it.</p>
+      <p class="desc">Staff ask from the calendar in the employee view, or you can log a request for them here. Approving PTO or a day off takes them off the schedule for that day. Approving a wanted shift tells auto-fill to place it first. Denials raise that nurse's equity score; the weights are on the Equity and rules page.</p>
       <div style="overflow-x:auto;">
       <table><thead><tr><th>Nurse</th><th>Date</th><th>Request</th><th>Note</th><th>Status</th><th></th></tr></thead>
       <tbody>${rows}</tbody></table>
@@ -1990,7 +1991,7 @@ function requestsTab(){
       <div class="inline-form">
         <div><label>Nurse</label><select id="reqNurse">${nurseOpts}</select></div>
         <div><label>Date</label><select id="reqDate">${dateOpts}</select></div>
-        <div><label>Type</label><select id="reqType"><option>PTO</option><option>Off</option><option>Desired shift</option></select></div>
+        <div><label>Type</label><select id="reqType"><option value="PTO">PTO</option><option value="Off">Day off</option><option value="Desired shift">Wanted shift</option></select></div>
         <button class="btn" onclick="addRequest()">Log request</button>
       </div>
     </div>
@@ -2025,7 +2026,7 @@ function approveCensus(id){
   if(s.night!=null){ if(cur.night && cur.night!==s.night) replaced.push(`night ${cur.night} → ${s.night}`); cur.night = s.night; }
   state.census[s.date] = cur;
   const n = nurse(s.nurseId);
-  flashMessage = `Approved ${esc(n?n.name:"staff")}'s census for ${s.date}${replaced.length?`, replacing the recorded ${esc(replaced.join(" and "))}`:""}. It now feeds Census & FTE and the trend charts.`;
+  flashMessage = `Approved ${esc(n?n.name:"staff")}'s census for ${fmtDayLong(s.date)}${replaced.length?`, replacing the recorded ${esc(replaced.join(" and "))}`:""}. It now feeds Census & FTE and the trend charts.`;
   render();
 }
 function rejectCensus(id){
@@ -2033,7 +2034,7 @@ function rejectCensus(id){
   snapshot();
   s.status = "rejected";
   const n = nurse(s.nurseId);
-  flashMessage = `Rejected ${esc(n?n.name:"staff")}'s census for ${s.date}. They can send a corrected one.`;
+  flashMessage = `Rejected ${esc(n?n.name:"staff")}'s census for ${fmtDayLong(s.date)}. They can send a corrected one.`;
   render();
 }
 function setCensusPrompt(v){ snapshot(); state.censusPrompt = v; render(); }
@@ -2052,26 +2053,25 @@ function setReqStatus(id,status){
   };
   const safeName = esc(n.name);
   if(r.type==="PTO"){
-    if(status==="denied"){ n.ptoDenied += 1; flashMessage = `${safeName}'s PTO denied for ${r.date} — this adds to their equity score.`; }
+    if(status==="denied"){ flashMessage = `${safeName}'s PTO denied on ${fmtDayLong(r.date)} This raises their equity score.`; }
     else{
-      n.ptoHonored += 1;
+      
       const removed = removeShifts();
-      flashMessage = `${safeName}'s PTO approved for ${r.date}${removed?`, ${removed} conflicting shift(s) removed from Coverage`:''}. Equity score updated.`;
+      flashMessage = `${safeName}'s PTO approved on ${fmtDayLong(r.date)}${removed?`, ${removed} conflicting shift(s) removed from Coverage`:''}.`;
     }
   } else if(r.type==="Off"){
-    if(status==="denied"){ n.prefDenied += 1; flashMessage = `${safeName}'s Off request denied for ${r.date} — added to their equity score.`; }
+    if(status==="denied"){ flashMessage = `${safeName}'s Off request denied on ${fmtDayLong(r.date)} This raises their equity score.`; }
     else{
-      n.prefHonored += 1;
       const removed = removeShifts();
-      flashMessage = `${safeName}'s Off request approved for ${r.date}${removed?`, ${removed} conflicting shift(s) removed from Coverage`:''}. They won't be scheduled that day, and it counts toward their equity score at a lower weight than PTO.`;
+      flashMessage = `${safeName}'s Off request approved on ${fmtDayLong(r.date)}${removed?`, ${removed} conflicting shift(s) removed from Coverage`:''}. They will not be scheduled that day.`;
     }
   } else {
-    // Desired shift: counts toward equity, and approving it never places the shift by itself — but
+    // Desired shift: counts toward equity, and approving it never places the shift by itself, but
     // (via approvedDesiredShift/shiftPreferenceTier) auto-fill now gives it top priority for a
     // matching gap on that date if you run auto-fill afterward. Still won't touch it if you build
     // the week by hand instead.
-    if(status==="denied"){ n.prefDenied += 1; flashMessage = `${safeName}'s desired shift for ${r.date} denied — added to their equity score.`; }
-    else{ n.prefHonored += 1; flashMessage = `${safeName}'s desired shift (${esc(reqLabel(r))}) for ${r.date} approved — counted in their equity score. Doesn't place the shift by itself; if you run Auto-fill, it'll favor this nurse for a matching gap that date, otherwise build it in yourself.`; }
+    if(status==="denied"){ flashMessage = `${safeName}'s desired shift on ${fmtDayLong(r.date)} denied. This raises their equity score.`; }
+    else{ flashMessage = `${safeName}'s wanted shift (${esc(reqLabel(r))}) on ${fmtDayLong(r.date)} approved. Auto-fill will place it first the next time it runs for that week, or you can add it by hand.`; }
   }
   render();
 }
@@ -2084,84 +2084,116 @@ function addRequest(){
   render();
 }
 
-/* ---- Equity tab ---- */
-function syncEquityFromWeek(){
-  const wk = state.weekStart;
-  if(state.syncedWeeks.includes(wk)){
-    flashMessage = `${weekLabel()} was already synced into YTD totals. Use Undo (top of page) if you need to redo it.`;
-    render(); return;
-  }
+/* ---- Equity and rules ---- */
+const RULE_FIELDS = {
+  equity: [
+    ["night","Night hours","Points for 12 hours worked between 7p and 7a"],
+    ["nightByChoice","Night hours, by choice","For nurses who are nights-only or asked only for night starts"],
+    ["weekend","Weekend hours","Points for 12 hours worked on a Saturday or Sunday"],
+    ["holiday","Holiday hours","Points for 12 hours on a holiday. Replaces the weekend weight"],
+    ["ptoDenied","PTO denied","Points added each time PTO is denied"],
+    ["prefDenied","Other request denied","A day off or a wanted shift that was turned down"],
+    ["prefHonored","Other request approved","Usually negative: a favor granted lowers the score"],
+    ["ptoApproved","PTO approved","Zero by default. PTO is earned, so using it costs nothing"],
+    ["halfLifeWeeks","Half-life, weeks","A shift this old counts half. Zero turns fading off"],
+    ["windowWeeks","Look-back, weeks","Anything older is dropped"],
+  ],
+  weights: [
+    ["load","Even hours","Spreading hours in proportion to FTE"],
+    ["equity","Even burden","Keeping equity scores close together"],
+    ["preference","Start preference","Cost of a shift outside a stated start time"],
+    ["desired","Approved shift request","Credit when a call-off replacement asked for that shift"],
+    ["overTarget","Past weekly target","Per 12 hours over contracted hours"],
+    ["overtime","Overtime","Per 12 hours over the overtime threshold"],
+    ["fatigue","Long stretches","Per day beyond the consecutive-day limit"],
+    ["flip","Quick turnaround","Day to night, or back, inside 24 hours"],
+    ["cert","Certified coverage","Per 12 hours with nobody certified on"],
+  ],
+  limits: [
+    ["minRestHours","Rest between shifts, hours","Hard rule"],
+    ["weeklyCapHours","Weekly hour cap","Hard rule, crossed only when no one else can cover"],
+    ["maxConsecutiveDays","Days in a row before fatigue cost","Soft limit"],
+    ["hoursPerFTE","Weekly hours for 1.0 FTE","Sets each nurse's target"],
+  ],
+};
+function setRule(group, key, raw){
+  const v = Number(raw);
+  if(raw==="" || !Number.isFinite(v)){ render(); return; }
   snapshot();
-  const tally = {};
-  DAYS.forEach(d=>{
-    const isWknd = isWeekend(d), isHol = isHoliday(d);
-    state.assignments.filter(a=>a.date===d).forEach(a=>{
-      const n = nurse(a.nurseId);
-      if(!n || n.role==="Aide") return;
-      if(!tally[n.id]) tally[n.id] = {nights:0,weekends:0,holidays:0};
-      const isNight = a.start>=19 || a.start<7;
-      if(isNight) tally[n.id].nights++;
-      if(isWknd) tally[n.id].weekends++;
-      if(isHol) tally[n.id].holidays++;
-    });
-  });
-  Object.keys(tally).forEach(id=>{
-    const n = nurse(id);
-    n.nightsYTD += tally[id].nights;
-    n.weekendsYTD += tally[id].weekends;
-    n.holidaysYTD += tally[id].holidays;
-  });
-  state.syncedWeeks.push(wk);
-  const count = Object.keys(tally).length;
-  flashMessage = count
-    ? `Synced ${count} nurse${count===1?'':'s'}' actual nights/weekends/holidays from ${weekLabel()} into their YTD totals. This week won't be double-counted if you sync again.`
-    : `No RN/Manager shifts found in ${weekLabel()} to sync.`;
+  state.rules[group][key] = v;
   render();
 }
-function equityField(n, field, width){
-  return `<input type="number" min="0" value="${n[field]}" style="width:${width||50}px" onchange="updateNurse('${n.id}','${field}',Number(this.value))">`;
+function resetRules(){ snapshot(); state.rules = EmPATHScheduling.mergeRules(); flashMessage = "Rules are back to their defaults."; render(); }
+function ruleInputs(group){
+  return RULE_FIELDS[group].map(([key,label,hint])=>`<label>${label}<input type="number" step="0.5" value="${state.rules[group][key]}" onchange="setRule('${group}','${key}',this.value)"><small>${hint}</small></label>`).join("");
 }
 function equityTab(){
-  const sorted = state.nurses.filter(n=>n.role!=="Aide").sort((a,b)=>equityScore(b)-equityScore(a));
-  const rows = sorted.map(n=>`
-    <tr>
-      <td>${esc(n.name)}</td>
-      <td>${equityField(n,'nightsYTD')}</td>
-      <td>${equityField(n,'weekendsYTD')}</td>
-      <td>${equityField(n,'holidaysYTD')}</td>
-      <td>${equityField(n,'ptoDenied')}</td>
-      <td>${equityField(n,'ptoHonored')}</td>
-      <td>${equityField(n,'prefDenied')}</td>
-      <td>${equityField(n,'prefHonored')}</td>
-      <td>${equityField(n,'calloffs')}</td>
-      <td><strong>${equityScore(n).toFixed(1)}</strong></td>
-    </tr>`).join("");
+  const L = currentLedger();
+  const scored = state.nurses.filter(isNurseClass).map(n=>({n, row:L.byId[n.id]})).filter(x=>x.row).sort((a,b)=>b.row.score-a.row.score);
+  const maxPer = Math.max(0.01, ...scored.map(x=>x.row.perFTE));
+  const span = Math.max(0.5, ...scored.map(x=>Math.abs(x.row.score-L.mean)));
+  const pct = v => (v*100).toFixed(1)+"%";
+  const rows = scored.map(({n,row})=>{
+    const d = row.score - L.mean, w = Math.abs(d)/span*50;
+    return `<tr>
+      <td><strong style="font-weight:600">${esc(n.name)}</strong></td>
+      <td class="num">${n.fte}</td>
+      <td style="min-width:190px"><div class="eq-bar" title="Night ${(row.night/row.fte).toFixed(2)}, weekend ${(row.weekend/row.fte).toFixed(2)}, holiday ${(row.holiday/row.fte).toFixed(2)} points per FTE">
+        <i class="seg-night" style="width:${pct(row.night/row.fte/maxPer)}"></i><i class="seg-weekend" style="width:${pct(row.weekend/row.fte/maxPer)}"></i><i class="seg-holiday" style="width:${pct(row.holiday/row.fte/maxPer)}"></i></div></td>
+      <td class="num">${row.perFTE.toFixed(2)}</td>
+      <td class="num" title="${row.denied} denied, ${row.honored} approved">${row.requestPoints>0?"+":""}${row.requestPoints.toFixed(2)}</td>
+      <td class="num"><input type="number" step="0.5" value="${row.carryIn}" style="width:72px" aria-label="Carry-in for ${esc(n.name)}" onchange="updateNurse('${n.id}','carryIn',Number(this.value)||0)"></td>
+      <td class="num"><strong>${row.score.toFixed(2)}</strong></td>
+      <td><div class="row" style="gap:8px;flex-wrap:nowrap"><div class="delta" aria-hidden="true"><i class="${d<0?'neg':''}" style="${d<0?`right:50%;width:${w.toFixed(1)}%`:`left:50%;width:${w.toFixed(1)}%`}"></i></div><span>${d>=0?"+":"−"}${Math.abs(d).toFixed(2)}</span></div></td>
+      <td class="num">${n.calloffs||0}</td>
+    </tr>`;
+  }).join("") || `<tr><td colspan="9" class="empty">No nurses on the roster yet.</td></tr>`;
   return `
+    ${flashMessage ? `<div class="flag warn block">${flashMessage}</div>` : ""}
+    <div class="tiles">
+      <div class="tile"><b>${L.mean.toFixed(2)}</b><span>Unit average score</span></div>
+      <div class="tile"><b>±${L.sd.toFixed(2)}</b><span>Spread. Smaller is fairer</span></div>
+      <div class="tile"><b>${L.min.toFixed(1)}<small> to ${L.max.toFixed(1)}</small></b><span>Lowest and highest score</span></div>
+      <div class="tile"><b>${fmtDay(DAYS[6])}</b><span>Counted through this date</span></div>
+    </div>
     <div class="panel">
-      <h2>Equity score, rolling YTD</h2>
-      ${flashMessage ? `<div class="flag warn block">${flashMessage}</div>` : ""}
-      <p class="desc">Every number below is directly editable, use synthetic values only to explore the scoring. Going forward, use "Sync this week into YTD" below instead of hand-editing, it adds actual worked nights/weekends/holidays from whichever week you're viewing in Coverage, once, so you don't have to keep re-typing running totals yourself. PTO and preference columns already update automatically when you approve or deny a request in the Requests tab, editing them here just corrects them if needed.</p>
-      <div class="row" style="margin-bottom:14px">
-        <button class="btn secondary" onclick="syncEquityFromWeek()">Sync this week (${weekLabel()}) into YTD</button>
-      </div>
+      <h2>Who has carried what</h2>
+      <p class="desc">A higher score means the unit has asked more of that nurse: more night, weekend and holiday hours for their FTE, or more requests turned down. Auto-fill and call-off ranking steer the next hard shift toward the lowest scores. The seeded history was dealt out by plain rotation, ignoring FTE, so scores start uneven. Fill the coming weeks and the spread narrows.</p>
       <div style="overflow-x:auto;">
-      <table><thead><tr><th>Nurse</th><th>Nights YTD</th><th>Weekends YTD</th><th>Holidays YTD</th><th>PTO denied</th><th>PTO approved</th><th>Pref. denied</th><th>Pref. honored</th><th>Call-offs</th><th>Score</th></tr></thead>
+      <table><thead><tr><th>Nurse</th><th class="num">FTE</th><th>Night, weekend, holiday</th><th class="num">Per FTE</th><th class="num">Requests</th><th class="num">Carry-in</th><th class="num">Score</th><th>Against unit average</th><th class="num">Call-offs</th></tr></thead>
       <tbody>${rows}</tbody></table>
       </div>
-      <p class="foot-note">Aides aren't included here on purpose: they self-schedule, so a fairness model built around who the unit assigns undesirable shifts to doesn't fit a role that picks its own hours. Call-offs are shown but not counted in the score, on purpose, same for overtime hours worked, both explained above the formula in the code. Formula: nights×1.0 + weekends×1.4 + holidays×2.0 + PTOdenied×1.5 − PTOapproved×1.0 + prefDenied×1.0 − prefHonored×0.5. These weights are all placeholders, set them with staff input before you trust this for real decisions.</p>
+      <div class="legend">
+        <span><span class="swatch seg-night"></span> night hours</span>
+        <span><span class="swatch seg-weekend"></span> weekend hours</span>
+        <span><span class="swatch seg-holiday"></span> holiday hours</span>
+      </div>
+      <p class="foot-note">Score = burden points ÷ FTE + request points + carry-in. Burden is counted by the hour from the schedule itself, so a Friday night that runs into Saturday earns weekend points for those hours only. Older shifts fade by half every ${state.rules.equity.halfLifeWeeks} weeks. Nights are not scored for nurses who chose nights, and a shift a nurse asked for is not scored at all. Carry-in is yours to set for history from before this schedule. Aides pick their own shifts and are not scored. Call-offs are shown but never scored, and overtime is left out because it is already paid at a premium.</p>
+    </div>
+    <div class="panel">
+      <h2>Scoring rules</h2>
+      <p class="desc">Changing a weight rescores everyone at once. These are starting points to settle with staff, not settled policy.</p>
+      <div class="rules">${ruleInputs("equity")}</div>
+      <h3>What auto-fill weighs</h3>
+      <p class="desc">Larger numbers matter more when auto-fill and call-off ranking choose between nurses.</p>
+      <div class="rules">${ruleInputs("weights")}</div>
+      <h3>Limits</h3>
+      <div class="rules">${ruleInputs("limits")}</div>
+      <div class="row" style="margin-top:16px"><button class="btn secondary" onclick="resetRules()">Reset rules to defaults</button></div>
     </div>`;
 }
 
-/* ---- Call-offs tab ---- */
+/* ---- Call-offs ---- */
 function calloutTab(){
   const nurseOpts = state.nurses.map(n=>`<option value="${n.id}">${esc(n.name)}</option>`).join("");
   return `
+    ${flashMessage ? `<div class="flag warn block">${flashMessage}</div>` : ""}
     <div class="panel">
-      <h2>Log a call-off</h2>
-      <p class="desc">Choose who's calling off, then which of their scheduled shifts. You'll get a ranked, rest-and-certification-aware replacement list.</p>
-      <div class="row">
-        <div><label>Nurse calling off</label><select id="coNurse" onchange="populateCalloffShifts()">${nurseOpts}</select></div>
-        <div><label>Shift</label><select id="coShift"></select></div>
+      <h2>Cover a call-off</h2>
+      <p class="desc">Pick who called off and which shift. Replacements are ranked by the same rules auto-fill uses, and only people in the same role who pass every hard rule are offered.</p>
+      <div class="row" style="align-items:end">
+        <div><label for="coNurse">Who called off</label><select id="coNurse" onchange="populateCalloffShifts()">${nurseOpts}</select></div>
+        <div><label for="coShift">Shift</label><select id="coShift"></select></div>
         <button class="btn" onclick="runCallout()">Find replacements</button>
       </div>
       <div id="calloutResults" style="margin-top:14px;"></div>
@@ -2171,37 +2203,49 @@ function populateCalloffShifts(){
   const sel = document.getElementById("coShift");
   if(!sel) return;
   const nurseId = document.getElementById("coNurse").value;
-  const shifts = state.assignments.filter(a=>a.nurseId===nurseId).sort((a,b)=>a.date.localeCompare(b.date)||a.start-b.start);
-  sel.innerHTML = shifts.map(a=>`<option value="${a.id}">${a.date} ${fmtHour(a.start)}–${fmtHour((a.start+a.duration)%24)}</option>`).join("") || `<option value="">No shifts scheduled</option>`;
+  const from = addDays(state.weekStart,-1);
+  const shifts = state.assignments.filter(a=>a.nurseId===nurseId && a.date>=from).sort((a,b)=>a.date.localeCompare(b.date)||a.start-b.start);
+  sel.innerHTML = shifts.map(a=>`<option value="${a.id}">${fmtDayLong(a.date)}, ${shiftLabel(a)}</option>`).join("") || `<option value="">No shifts from this week on</option>`;
 }
 function runCallout(){
   const id = document.getElementById("coShift").value;
   const a = state.assignments.find(x=>x.id===id);
   const results = document.getElementById("calloutResults");
-  if(!a){ results.innerHTML = `<p class="empty">This nurse has no scheduled shifts to call off.</p>`; return; }
+  if(!a){ results.innerHTML = `<p class="empty">No shift to cover. Pick someone with a shift this week or later.</p>`; return; }
   const calledOff = nurse(a.nurseId);
-  const eligible = state.nurses.filter(n=>{
-    if(n.id===a.nurseId) return false;
-    if(approvedPTO(n.id,a.date)) return false;
-    return !restViolation(n.id,a.date,a.start,a.duration);
-  }).sort((x,y)=> equityScore(x)-equityScore(y));
-
-  const list = eligible.slice(0,5).map(n=>`
-    <li><strong>${esc(n.name)}</strong> — equity score ${equityScore(n).toFixed(1)}, ${weeklyHoursFor(n.id)}hrs already this week
-      ${n.cert?'<span class="pill cert">cert</span>':'<span class="pill nocert">no cert</span>'}
-      <button class="btn secondary" style="margin-left:8px;padding:3px 8px;font-size:11px" onclick="assignReplacement('${a.id}','${n.id}')">Assign</button>
-    </li>`).join("");
-
+  const out = EmPATHScheduling.rankReplacements({...engineInput(EmPATHAnalytics.weekStart(a.date)), shiftId:a.id});
+  const prefText = {desired:"asked for it", standing:"matches preference", pattern:"matches recent pattern", mismatch:"outside preference", none:"no preference set"};
+  const scored = isNurseClass(calledOff);
+  const rows = out.candidates.slice(0,6).map((c,i)=>{
+    const n = nurse(c.nurseId);
+    return `<tr>
+      <td class="num">${i+1}</td>
+      <td><strong style="font-weight:600">${esc(n.name)}</strong></td>
+      <td class="num">${c.hoursAfter}h${c.overtime?` <span class="pill denied">${c.overtime}h overtime</span>`:""}${c.overCap?` <span class="pill denied">over cap</span>`:""}</td>
+      ${scored ? `<td>${c.cert?'<span class="pill cert">certified</span>':'<span class="pill nocert">not certified</span>'}</td>
+      <td class="num">${c.equityDelta>=0?"+":"−"}${Math.abs(c.equityDelta).toFixed(2)}</td>` : ""}
+      <td>${prefText[c.pref]}</td>
+      <td><button class="btn secondary" style="padding:4px 10px" onclick="assignReplacement('${a.id}','${n.id}')">Assign</button></td>
+    </tr>`;
+  }).join("");
+  const blocked = out.blocked.map(b=>`${esc(nurse(b.nurseId).name)} (${b.reason})`).join(", ");
   results.innerHTML = `
-    ${calledOff.cert ? `<div class="flag warn block">${esc(calledOff.name)} is crisis-certified, try to replace with another certified nurse if the block would otherwise have none.</div>` : ""}
-    <p style="margin:0 0 6px;font-size:12.5px;color:var(--ink-soft)">Ranked lowest equity score first, meaning least burden carried so far, among those rest-compliant and not on approved PTO:</p>
-    <ol class="rank-list">${list || "<li>No eligible replacement found without a rest or PTO conflict.</li>"}</ol>`;
+    ${calledOff.cert && scored ? `<div class="flag warn block">${esc(calledOff.name)} is crisis-certified. If nobody else on that shift is, favor a certified replacement.</div>` : ""}
+    ${rows ? `<div style="overflow-x:auto"><table><thead><tr><th class="num">Rank</th><th>Replacement</th><th class="num">Hours that week if assigned</th>${scored?`<th>Crisis certification</th><th class="num">Equity against average</th>`:""}<th>Start preference</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>`
+           : `<p class="empty">Nobody in the same role can take this shift without breaking a hard rule.</p>`}
+    ${scored && out.burden>0 ? `<p class="foot-note">This shift carries ${out.burden.toFixed(2)} burden points, so nurses below the unit average rank higher, all else equal.</p>` : ""}
+    ${blocked ? `<p class="foot-note">Not offered: ${blocked}.</p>` : ""}`;
 }
 function assignReplacement(assignmentId, nurseId){
   snapshot();
   const a = state.assignments.find(x=>x.id===assignmentId);
-  a.nurseId = nurseId;
-  activeTab="Coverage"; render();
+  const from = nurse(a.nurseId), to = nurse(nurseId);
+  if(from) from.calloffs = (from.calloffs||0)+1;
+  a.nurseId = nurseId; delete a.why;
+  state.weekStart = EmPATHAnalytics.weekStart(a.date);
+  activeTab = "Coverage"; selShiftId = a.id;
+  flashMessage = `${esc(to.name)} now covers ${fmtDayLong(a.date)}, ${shiftLabel(a)}${from?`, in place of ${esc(from.name)}. The call-off is logged on ${esc(from.name)}'s record and is not scored`:""}.`;
+  render();
 }
 
 /* ---- Print tab ---- */
@@ -2216,7 +2260,7 @@ function printGridWeekHTML(wkStart, pageBreakAfter){
   const note = state.printOpts.note;
   const headerCells = days.map((d,i)=>{
     const hol = state.printOpts.includeHoliday && isHoliday(d) ? " ★" : "";
-    return `<th style="border:1px solid #999;padding:4px 6px;font-size:11px;text-align:left">${DAY_NAMES[i]} ${d.slice(5)}${hol}</th>`;
+    return `<th style="border:1px solid #999;padding:4px 6px;font-size:11px;text-align:left">${DAY_NAMES[i]} ${fmtDay(d)}${hol}</th>`;
   }).join("");
   const rows = state.nurses.map(n=>{
     const hrs = hoursForDays(n.id, days);
@@ -2230,8 +2274,8 @@ function printGridWeekHTML(wkStart, pageBreakAfter){
   }).join("");
   return `
     <div style="${pageBreakAfter?'page-break-after:always;':''}">
-      <h2 style="margin:0 0 4px">EMPATH Unit — Weekly Schedule</h2>
-      <p style="margin:0 0 12px;color:#444;font-size:12px">${weekLabelFor(wkStart)}${note?` — ${note}`:""}</p>
+      <h2 style="margin:0 0 4px">EMPATH unit weekly schedule</h2>
+      <p style="margin:0 0 12px;color:#444;font-size:12px">${weekLabelFor(wkStart)}${note?`. ${note}`:""}</p>
       <div class="print-scroll"><table style="border-collapse:collapse;width:100%">
         <thead><tr><th style="border:1px solid #999;padding:4px 6px;font-size:11px;text-align:left">Nurse</th>${headerCells}</tr></thead>
         <tbody>${rows}</tbody>
@@ -2255,17 +2299,17 @@ function printListWeekHTML(wkStart, pageBreakAfter){
       const roleTxt = state.printOpts.includeRole ? ` (${n.role})` : "";
       const hrs = hoursForDays(n.id, days);
       const otBadge = (state.printOpts.includeOT && hrs>state.otThreshold) ? " [OT]" : "";
-      return `<div style="font-size:12px;padding:2px 0">${fmtHour(a.start)}–${fmtHour((a.start+a.duration)%24)} — ${esc(n.name)}${roleTxt}${otBadge}</div>`;
+      return `<div style="font-size:12px;padding:2px 0">${fmtHour(a.start)}–${fmtHour((a.start+a.duration)%24)}, ${esc(n.name)}${roleTxt}${otBadge}</div>`;
     }).join("") || `<div style="font-size:12px;color:#888">No shifts scheduled.</div>`;
     return `<div style="margin-bottom:14px;page-break-inside:avoid;">
-      <h3 style="margin:0 0 4px;font-size:13px;border-bottom:1px solid #999;padding-bottom:2px">${DAY_NAMES[i]}, ${d}${hol}</h3>
+      <h3 style="margin:0 0 4px;font-size:13px;border-bottom:1px solid #999;padding-bottom:2px">${DAY_NAMES[i]}, ${fmtDay(d)}${hol}</h3>
       ${rows}
     </div>`;
   }).join("");
   return `
     <div style="${pageBreakAfter?'page-break-after:always;':''}">
-      <h2 style="margin:0 0 4px">EMPATH Unit — Weekly Schedule</h2>
-      <p style="margin:0 0 12px;color:#444;font-size:12px">${weekLabelFor(wkStart)}${note?` — ${note}`:""}</p>
+      <h2 style="margin:0 0 4px">EMPATH unit weekly schedule</h2>
+      <p style="margin:0 0 12px;color:#444;font-size:12px">${weekLabelFor(wkStart)}${note?`. ${note}`:""}</p>
       ${sections}
     </div>
   `;
@@ -2286,8 +2330,8 @@ function printCensusHistoryHTML(){
       <td style="border:1px solid #999;padding:4px 6px;font-size:11px">${availableFTE().toFixed(1)}</td>
     </tr>`).join("") || `<tr><td colspan="5" style="padding:8px;font-size:11px;color:#666">No recorded census yet.</td></tr>`;
   return `
-    <h2 style="margin:0 0 4px">EMPATH Unit — Census &amp; FTE History (${state.censusViewMode==='month'?'Month over month':'Week over week'})</h2>
-    <p style="margin:0 0 12px;color:#444;font-size:12px">${note?note+" — ":""}Generated ${new Date().toLocaleDateString()}</p>
+    <h2 style="margin:0 0 4px">EMPATH Unit, Census &amp; FTE History (${state.censusViewMode==='month'?'Month over month':'Week over week'})</h2>
+    <p style="margin:0 0 12px;color:#444;font-size:12px">${note?note+", ":""}Generated ${new Date().toLocaleDateString()}</p>
     <div class="print-scroll"><table style="border-collapse:collapse;width:100%">
       <thead><tr>
         <th style="border:1px solid #999;padding:4px 6px;font-size:11px;text-align:left">${state.censusViewMode==='month'?'Month':'Week of'}</th>
@@ -2341,16 +2385,7 @@ function printTab(){
     <div class="panel" id="printArea">
       ${body}
     </div>
-    <style>@page { size: ${state.printOpts.orientation}; margin: 1.5cm; }
-  .demo-notice { padding:14px 24px; background:#f1edf8; color:#352853; font-size:13px; line-height:1.6; border-bottom:1px solid var(--border); }
-  .ops-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(205px,1fr)); gap:16px; margin:18px 0; }
-  .ops-grid .stat { text-align:left; padding:16px; border:1px solid var(--border); border-radius:8px; }
-  .ops-grid .desc { font-size:12px; margin:8px 0 0; }
-  .ops-definitions { padding-left:20px; line-height:1.8; }
-  button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible { outline:3px solid #6352a0; outline-offset:3px; }
-  @media(max-width:600px) { header { flex-wrap:wrap; padding:18px; } header h1 { font-size:21px; } main { padding:14px; } .demo-notice { padding:12px 18px; } .ops-grid { grid-template-columns:1fr; } }
-@media print { body::before { content:"SYNTHETIC DEMONSTRATION — NOT HOSPITAL DATA"; display:block; font-weight:bold; padding:12px; border:2px solid #333; } }
-</style>
+    <style>@page { size: ${state.printOpts.orientation}; margin: 1.5cm; }</style>
   `;
 }
 
@@ -2469,7 +2504,7 @@ function employeeCalendarHTML(empId){
     <div class="legend">
       <span><span class="cal-shift" style="display:inline-block">7a–7p</span> scheduled</span>
       <span><span class="cal-shift done" style="display:inline-block">7a–7p</span> past shift</span>
-      <span><span class="cal-tag pending">PTO</span><span class="cal-tag approved">OFF</span><span class="cal-tag denied">WANT</span> your requests: amber waiting, green approved, rust denied</span>
+      <span><span class="cal-tag pending">PTO</span><span class="cal-tag approved">OFF</span><span class="cal-tag denied">WANT</span> your requests: amber waiting, green approved, red denied</span>
       <span><span class="cal-tag due">CEN?</span> you worked, census not sent</span>
       <span style="color:var(--ink-soft)">On a narrow screen, days show colored dots instead, tap any day for the full detail</span>
     </div>`;
@@ -2576,7 +2611,7 @@ function withdrawRequest(id){
   if(!r || r.status!=="pending" || r.nurseId!==state.employeeId) return;
   snapshot();
   state.requests = state.requests.filter(x=>x.id!==id);
-  flashMessage = `Withdrew your ${r.type} request for ${r.date}.`;
+  flashMessage = `Withdrew your ${r.type} request on ${fmtDayLong(r.date)}.`;
   render();
 }
 function withdrawCensus(id){
@@ -2600,21 +2635,21 @@ function employeePortal(){
   const shiftRows = weekShifts.map(a=>`<tr><td>${a.date}</td><td>${fmtHour(a.start)}–${fmtHour((a.start+a.duration)%24)}</td></tr>`).join("")
     || `<tr><td colspan="2" class="empty">No shifts scheduled this week.</td></tr>`;
 
-  const bd = scoreBreakdown(emp);
-  const total = bd.reduce((s,x)=>s+x.points,0);
-  const scored = state.nurses.filter(n=>n.role!=="Aide");
-  const unitAvg = scored.reduce((s,n)=>s+equityScore(n),0)/scored.length;
-  const bdRows = bd.map(x=>`<tr><td>${x.label}</td><td style="font-family:var(--mono)">${x.detail}</td><td style="font-family:var(--mono)">${x.points>=0?'+':''}${x.points.toFixed(1)}</td></tr>`).join("");
+  const ledger = currentLedger();
+  const bd = scoreBreakdown(emp, ledger);
+  const total = equityScore(emp, ledger);
+  const unitAvg = ledger.mean;
+  const bdRows = bd.map(x=>`<tr><td>${x.label}</td><td>${x.detail}</td><td class="num">${x.points>=0?'+':''}${x.points.toFixed(2)}</td></tr>`).join("");
   const scorePanel = emp.role==="Aide" ? `
     <div class="panel">
       <h2>Score</h2>
       <p class="desc">Aides aren't scored under this system. It's built around who the unit assigns undesirable shifts to, and an aide picks their own hours, so that fairness question doesn't apply the same way here.</p>
     </div>` : `
     <div class="panel">
-      <h2>My score: ${total.toFixed(1)}</h2>
-      <p class="desc">Unit average right now is ${unitAvg.toFixed(1)}. ${total>unitAvg
+      <h2>My equity score: ${total.toFixed(2)}</h2>
+      <p class="desc">The unit average is ${unitAvg.toFixed(2)}. ${total>unitAvg
         ? "You're above average, meaning you've carried more of the unit's undesirable shifts or had more requests denied than most. That gives you standing for your next time-off request or to be skipped for the next unwanted pickup."
-        : "You're at or below the unit average right now."} Here's exactly how it's built, nothing hidden:</p>
+        : "You're at or below the unit average right now."} Every part of it is listed here.</p>
       <div style="overflow-x:auto;"><table><thead><tr><th>Factor</th><th>Calculation</th><th>Points</th></tr></thead><tbody>${bdRows}</tbody></table></div>
       <p class="foot-note">Call-offs aren't part of this score. This measures how the unit has treated you, not your attendance record, the two are tracked separately on purpose.</p>
     </div>`;
@@ -2669,13 +2704,35 @@ document.addEventListener("keydown", e=>{
 </script>
 <script src="operations.js"></script>
 <script>
-// Seed eight complete weeks and the current schedule from formulas, not imported data.
-for(let day=-56; day<7; day++){
-  const date=addDays(WEEK_START,day), idx=day+56;
-  state.census[date]={day:7+idx%5,night:4+idx%4};
-  [0,1,2,3].forEach((slot)=>state.assignments.push({id:'demo-'+idx+'-'+slot,nurseId:'demo'+((idx*4+slot)%10+1),date,start:slot<2?7:19,duration:12}));
-  [0,1].forEach(slot=>state.assignments.push({id:'demo-a-'+idx+'-'+slot,nurseId:'demo'+(11+(idx*2+slot)%4),date,start:slot?19:7,duration:12}));
-}
+// Seed the demonstration from formulas, never from imported data.
+// History (eight weeks): dealt out by plain rotation that ignores FTE, weekends and holidays, the way
+// a hand-built rota often is, so the equity scores start visibly uneven.
+// This week: built by the scheduling engine on load. Next week: left open to try auto-fill on.
+(function seedDemo(){
+  const nurseIds = state.nurses.filter(isNurseClass).map(n=>n.id), aideIds = state.nurses.filter(n=>!isNurseClass(n)).map(n=>n.id);
+  const dayPool = nurseIds.filter(id=>!nursePrefs(nurse(id)).includes(19) || nursePrefs(nurse(id)).includes(7));
+  const nightPool = nurseIds.filter(id=>!dayPool.includes(id));
+  for(let day=-56; day<14; day++){
+    const date = addDays(WEEK_START,day), idx = day+56;
+    if(day<7) state.census[date] = {day:7+idx%5, night:4+idx%4};
+    if(day<0){
+      state.assignments.push({id:`demo-${idx}-d0`, nurseId:dayPool[(idx*2)%dayPool.length], date, start:7, duration:12});
+      state.assignments.push({id:`demo-${idx}-d1`, nurseId:dayPool[(idx*2+1)%dayPool.length], date, start:7, duration:12});
+      state.assignments.push({id:`demo-${idx}-n0`, nurseId:nightPool[idx%nightPool.length], date, start:19, duration:12});
+    }
+    state.assignments.push({id:`demo-a-${idx}-0`, nurseId:aideIds[idx%aideIds.length], date, start:7, duration:12});
+    state.assignments.push({id:`demo-a-${idx}-1`, nurseId:aideIds[(idx+2)%aideIds.length], date, start:19, duration:12});
+  }
+  const req = (id,nurseId,dayOffset,type,status,extra)=>state.requests.push({id:"demo-r"+id, nurseId, date:addDays(WEEK_START,dayOffset), type, status, ...extra});
+  req(1,"demo3",2,"PTO","approved",{note:"Family visit"});
+  req(2,"demo7",5,"Off","approved");
+  req(3,"demo9",3,"Desired shift","approved",{start:19,duration:12});
+  req(4,"demo8",-12,"PTO","denied",{note:"Short notice"});
+  req(5,"demo2",8,"PTO","pending",{note:"Appointment"});
+  req(6,"demo10",11,"Desired shift","pending",{start:7,duration:12});
+  req(7,"demo5",13,"Off","pending");
+  state.assignments.push(...EmPATHScheduling.autoFill({...engineInput(WEEK_START), idPrefix:"demo-wk-"}).added);
+})();
 render();
 initPersistence();
 </script>

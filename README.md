@@ -12,14 +12,46 @@ Use synthetic inputs only. The demo runs in browser memory: edits reset when the
 
 ## What to explore
 
-- **Operations:** average completed-stay length, occupancy, nursing hours per patient day (NHPPD), discharges, aggregate financial averages, illustrative acuity workload, hourly census, and a weekly summary.
-- **Staffing scenarios:** change additional FTE and hourly cost to estimate hours, cost, and NHPPD. The model does not predict clinical outcomes or financial return.
-- **Coverage:** edit hourly coverage, explore automatic gap filling, and distinguish nursing coverage from aide coverage.
-- **Census and budget:** inspect synthetic historical trends and scheduling-based labor estimates.
-- **Roster, requests, equity, and call-offs:** explore manager and employee workflows with fictional staff.
-- **Export:** download clearly labeled synthetic unit totals as CSV; existing scheduling reports remain available.
+- **Shift board:** one continuous week on a shared time axis. Each person has a lane with shifts drawn to scale, and the unit's coverage against its requirement sits directly underneath, hour for hour. Click a lane to add a shift, a shift to change it, an hour of coverage to see who is on.
+- **Auto-fill:** closes coverage gaps for the week. Click any shift it placed to read why that nurse got it. The following week is left open on purpose so there is something to fill.
+- **Equity and rules:** who has carried the night, weekend and holiday load, per FTE, with every weight editable.
+- **Requests and call-offs:** approve time off and wanted shifts; rank replacements for a call-off with the same rules auto-fill uses.
+- **Operations, census, trends and budget:** synthetic unit totals, staffing scenarios and scheduling-based labor estimates.
+- **Employee view:** a staff member's calendar, requests and their own equity score beside the unit average.
 
 Operations uses an independent 56-day illustrative aggregate dataset. Schedule edits do not change its historical totals. The dashboard explicitly labels this distinction. Both 7-day and 28-day windows compare against the preceding equal-length period.
+
+## Scheduling rules
+
+All of this lives in `scheduling.js`, which is pure, dependency-free and covered by tests.
+
+**Hard rules.** A nurse is never offered a shift that breaks one: approved time off, minimum rest between shifts (10 hours), no overlapping shifts, a days-only or nights-only setting, one manager on at a time, and a 60-hour weekly cap. The cap alone gives way when nobody else can cover, and the result reports it. Aides pick their own shifts and are never auto-assigned.
+
+**One objective.** Among nurses who pass the hard rules, a shift goes to whoever raises this cost the least:
+
+| Term | What it measures |
+| --- | --- |
+| Even hours | FTE-weighted squared share of contracted hours, nudged by the previous four weeks so the odd extra shift rotates |
+| Past target, overtime | Hours over the weekly target (36 per FTE) and over the overtime threshold |
+| Even burden | Variance of projected equity scores across nurses |
+| Start preference | Shifts outside a stated start time |
+| Fatigue | Days in a row past the limit, and day-to-night turnarounds inside 24 hours |
+| Certified coverage | Hours staffed with nobody crisis-certified on |
+
+**Search.** Approved shift requests are placed first and pinned. Holiday, weekend and night bands are filled next, while every week is still open. A local search then moves or swaps the shifts it added whenever that lowers the cost. Hand-placed shifts are never touched. Two fill orders are tried (hardest-first and chronological) and the plan with fewer uncovered hours is kept. This is a heuristic, not a proof of optimality.
+
+## Equity score
+
+`score = burden points ÷ FTE + request points + carry-in`
+
+- Burden is counted by the hour from the schedule itself: 1.0 point per 12 night hours, 1.5 per 12 weekend hours, 2.5 per 12 holiday hours (holiday replaces weekend). A Friday night earns weekend points only for the hours that fall on Saturday.
+- Dividing by FTE makes the target "burden in proportion to contracted hours".
+- Nights are not scored for a nurse who chose nights, and a shift a nurse asked for is not scored.
+- Denied PTO adds 1.5, another denied request adds 1.0, an approved non-PTO request subtracts 0.5. Approved PTO is free: it is an earned benefit.
+- Everything fades with a half-life of eight weeks and drops out after 26.
+- Overtime is excluded (already paid at a premium). Call-offs are excluded (attendance is not something the unit did to the nurse).
+
+Every weight is editable in the app. They are starting points to settle with staff, not validated policy.
 
 ## Metric definitions
 
@@ -45,14 +77,16 @@ npm start
 # Open http://localhost:8080
 ```
 
-Alternatively, serve this directory with any static HTTP server. No build step is required. Keep `index.html`, `analytics.js`, and `operations.js` together. Spreadsheet import/export loads its existing spreadsheet dependency on demand; operational analytics has no external library dependency.
+Alternatively, serve this directory with any static HTTP server. No build step is required. Keep `index.html`, `analytics.js`, `scheduling.js`, `operations.js` and the `fonts` folder together. Spreadsheet import loads its spreadsheet library on demand; everything else, including the typeface, is served from this folder.
 
 ## Architecture
 
 - `index.html`: scheduling UI, employee workflow, and ephemeral demonstration state.
+- `scheduling.js`: equity ledger, auto-fill objective and search, call-off ranking; shared with Node tests.
 - `analytics.js`: dependency-free metric, scenario, and labor-cost calculations; shared with Node tests.
 - `operations.js`: aggregate dashboard, period selection, scenario controls, and synthetic CSV export.
 - `server.js`: optional Express host. Only public application assets are served.
+- `tests/scheduling.test.js`: burden arithmetic, FTE normalization, decay, hard rules, determinism, request handling, cap fallback, replacement ranking.
 - `tests/analytics.test.js`: weighted metrics, empty denominators, deterministic data, workweek boundaries, partial reports, overnight shifts, and staffing scenarios.
 
 Labor estimates split shifts at calendar boundaries and reset overtime on Mondays. They count preceding hours in the same week for partial reporting ranges and use a separate aide wage. These calculations are planning estimates; payroll agreements, regular-rate rules, benefits, and local requirements need independent implementation and review.
@@ -65,4 +99,4 @@ This gate is not a complete hospital deployment: user accounts, role-based acces
 
 ## Deployment
 
-The GitHub Pages workflow publishes only the three application assets after the calculation tests pass. It does not publish backend source, configuration, or stored state. The repository slug is retained for stable links; the application name above matches the resume.
+The GitHub Pages workflow publishes only the application assets (the page, three scripts and one self-hosted font) after the tests pass. It does not publish backend source, configuration, or stored state. The repository slug is retained for stable links; the application name above matches the resume.
